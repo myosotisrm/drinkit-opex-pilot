@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Умный график</title>
+<meta name="claude:search" content="Пилот умного графика для лидера кофейни: черновик смен на неделю по прогнозу чеков, нормативам и возможностям команды из Telegram-бота. Вид дня как в учётной системе: прогноз по часам, строки рекомендовано и запланировано, шкала смен; вид недели как карта возможностей. Лидер правит смены с причиной и утверждает неделю.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: рабочий экран планирования, плотный и спокойный, как привычный график смен
+   IDEA: доска смен: сверху спрос по часам, ниже люди и их смены на шкале
+   PICTURE: столбики прогноза, строки "рекомендовано / запланировано" и зелёные полосы смен
+   COLOUR and TYPE: светло-серый фон, белые карточки, зелёный для смен, красный и жёлтый для отклонений; Geist
+   LAYOUT: шапка с управлением, карточка дня, таблица смен; неделя как карта возможностей */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f3,#0f1011);--card:light-dark(#fff,#18191b);--ink:light-dark(#18181b,#f2f2f3);--mut:light-dark(#6b6e74,#a1a5ab);--line:light-dark(#ebebea,#2a2c2f);--soft:light-dark(#f4f4f3,#222427);--bar:light-dark(#ececeb,#2c2e31);--sh:light-dark(#5fb83d,#4fa832);--shtx:#fff;--ok:light-dark(#d8f2c9,#23401a);--okink:light-dark(#2f6b16,#9be07a);--wn:light-dark(#fbe7a6,#3f3410);--wnink:light-dark(#7a5a00,#f3d27a);--bd:light-dark(#fbcaca,#4a1d1d);--bdink:light-dark(#a11d1d,#ffb0b0);--av:light-dark(#ececeb,#26282b);--acc:light-dark(#0f7a4a,#3fcf8e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Geist,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;padding-bottom:90px}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1320px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:16px 0 10px}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+h1{font-size:26px;line-height:1.1;letter-spacing:-.02em;margin:0;font-weight:700}
+h1 small{font-size:14px;font-weight:500;color:var(--mut);letter-spacing:0;margin-left:8px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.sel{min-height:40px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 12px}
+.seg{display:inline-flex;background:var(--bar);border-radius:10px;padding:3px}
+.seg button{border:0;background:none;min-height:34px;padding:4px 14px;border-radius:8px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 2px rgb(0 0 0/.08);font-weight:500}
+.nav{display:inline-flex;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}
+.nav button{border:0;background:none;width:40px;min-height:40px;cursor:pointer;font-size:18px}
+.nav span{display:flex;align-items:center;padding:0 14px;border-inline:1px solid var(--line);min-width:150px;justify-content:center}
+.stat{font-size:13px;color:var(--mut);text-align:right;line-height:1.35}
+.stat b{color:var(--ink);font-weight:600}
+.stat .bad{color:var(--bdink)}
+.demo{font-size:12px;color:var(--mut);margin:6px 0 0}
+</style>
+<header><div class="wrap">
+ <div class="top"><div><p class="eyebrow">ДРИНКИТ · ПИЛОТ</p><h1>Умный график<small>пилот</small></h1></div><div class="stat" id="stat"></div></div>
+ <div class="ctl">
+  <select class="sel" aria-label="Кофейня"><option>Омега Плаза</option></select>
+  <div class="seg" role="group" aria-label="Вид"><button data-v="day" aria-pressed="true">День</button><button data-v="week" aria-pressed="false">Неделя</button></div>
+  <div class="nav"><button id="prev" aria-label="Назад">‹</button><span id="dlabel"></span><button id="next" aria-label="Вперёд">›</button></div>
+ </div>
+ <p class="demo">Данные демонстрационные: команда из ТЗ, прогноз и нормативы из прототипа, возможности как будто пришли из бота.</p>
+</div></header>
+
+<style>
+.card{background:var(--card);border-radius:14px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:250px repeat(14,minmax(52px,1fr));min-width:980px}
+.scroll{overflow-x:auto}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;padding:12px 14px;align-content:start;font-size:12px;color:var(--mut);line-height:1.25}
+.sum b{display:block;font-size:17px;color:var(--ink);font-weight:500;margin-top:2px}
+.bars{display:flex;align-items:flex-end;height:110px;padding:10px 3px 0}
+.bars i{display:block;width:100%;background:var(--bar);border-radius:6px 6px 2px 2px;margin:0 3px}
+.bars span{display:block;text-align:center;font-size:11px;color:var(--mut);margin-top:-16px;height:16px}
+.arrow{display:grid;place-items:center;height:26px}
+.arrow i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700}
+.a-ok{background:var(--ok);color:var(--okink)}.a-wn{background:var(--wn);color:var(--wnink)}.a-bd{background:var(--bd);color:var(--bdink)}
+.lab{display:flex;justify-content:space-between;align-items:center;background:var(--soft);padding:0 12px;height:30px;margin-left:8px;font-size:14px}
+.lab.r1{border-radius:10px 10px 0 0}.lab.r2{border-radius:0 0 10px 10px;margin-bottom:8px}
+.lab a{font-size:12px;color:var(--mut);cursor:pointer;text-decoration:underline;white-space:nowrap}
+.cell{margin:0 3px;height:28px;display:grid;place-items:center;border-radius:7px;font-weight:500}
+.cell.ctop{margin-bottom:2px}
+.c-ok{background:var(--ok)}.c-wn{background:var(--wn)}.c-bd{background:var(--bd)}
+.how{display:none;margin:0 14px 12px;padding:12px 14px;border-radius:10px;background:var(--soft);font-size:14px;color:var(--mut);max-width:900px}
+.how.on{display:block}
+.how b{color:var(--ink)}
+</style>
+<main class="wrap" id="main"></main>
+
+<style>
+.hours{position:sticky;top:0;z-index:2;background:var(--card);border-bottom:1px solid var(--line)}
+.hours div{height:40px;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--mut)}
+.hours div:first-child{justify-content:flex-start;padding-left:16px;font-weight:600;color:var(--ink)}
+.grp{grid-column:1/-1;padding:12px 16px 6px;font-weight:600;font-size:14px;border-top:1px solid var(--line)}
+.who{padding:10px 12px 10px 16px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center}
+.ava{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-size:12px;font-weight:600;color:var(--mut)}
+.who b{display:block;font-weight:600;font-size:14px;line-height:1.2}
+.who span{font-size:12px;color:var(--mut)}
+.lane{grid-column:2/-1;position:relative;border-top:1px solid var(--line);min-height:62px}
+.lane .col{position:absolute;top:0;bottom:0;width:calc(100%/14)}
+.lane .col.c-bd{background:light-dark(rgb(251 202 202/.25),rgb(120 30 30/.18))}.lane .col.c-wn{background:light-dark(rgb(251 231 166/.3),rgb(120 100 20/.15))}
+.av{position:absolute;bottom:6px;height:18px;border-radius:5px;background:var(--av);font-size:11px;color:var(--mut);display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;border:0;cursor:pointer;padding:0 6px}
+.av.none{background:transparent;color:var(--mut);left:4px!important;right:4px;width:auto!important;justify-content:center}
+.av.miss{background:var(--bd);color:var(--bdink)}
+.shift{position:absolute;top:7px;height:28px;border-radius:7px;background:var(--sh);color:var(--shtx);display:flex;align-items:center;justify-content:space-between;padding:0 8px;font-size:13px;font-weight:500;border:0;cursor:pointer;white-space:nowrap;overflow:hidden;transition:transform .1s ease-out}
+.shift:active{transform:scale(.99)}
+.shift.lk{background:light-dark(#2f8f5b,#2c8a56)}
+.shift.chg{box-shadow:inset 0 0 0 2px light-dark(#18181b,#f2f2f3)}
+.shift.fixed{background:light-dark(#8c8f94,#5a5d62)}
+.shift.bad{background:var(--bdink)!important}
+.lane{cursor:cell}
+.shift.tr{background:repeating-linear-gradient(135deg,var(--sh) 0 8px,light-dark(#7cc95e,#5cb83e) 8px 16px)}
+.gap{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);background:light-dark(#fff6f6,#221616);border-radius:0 0 14px 14px}
+.gap b{font-weight:600}
+.btn{min-height:40px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:500;cursor:pointer;transition:transform .1s ease-out}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.ok{background:var(--ok);color:var(--okink);border-color:transparent}
+</style>
+
+<style>
+.wk{display:grid;grid-template-columns:260px repeat(5,minmax(120px,1fr));min-width:900px}
+.wk .h{padding:12px 10px;font-weight:600;font-size:14px;border-bottom:1px solid var(--line);text-align:center}
+.wk .h:first-child{text-align:left;padding-left:16px}
+.wk .nm{padding:10px 16px;border-top:1px solid var(--line);font-size:14px}
+.wk .nm b{display:block;font-weight:600}.wk .nm span{font-size:12px;color:var(--mut)}
+.wk .d{padding:6px;border-top:1px solid var(--line)}
+.box{border-radius:8px;padding:6px 8px;font-size:12px;line-height:1.35;background:var(--soft);color:var(--mut);height:100%;min-height:46px}
+.box b{display:block;font-size:13px;color:var(--ink);font-weight:600}
+.box.on{background:var(--ok);color:var(--okink)}.box.on b{color:var(--okink)}
+.box.chg{box-shadow:inset 0 0 0 2px var(--ink)}
+.box.miss{background:var(--bd);color:var(--bdink)}.box.miss b{color:var(--bdink)}
+.wk .tot{padding:10px 6px;border-top:1px solid var(--line);font-size:12px;color:var(--mut);text-align:center}
+</style>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:20;display:none}
+.sheet.on{display:block}
+.sheet .scrim{position:absolute;inset:0;background:rgb(0 0 0/.3)}
+.panel{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(520px,100%);background:var(--card);border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgb(0 0 0/.15);animation:up .25s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translate(-50%,24px);opacity:.6}}
+.panel h3{margin:0;font-size:18px}
+.panel .sub{font-size:14px;color:var(--mut);margin:2px 0 14px}
+.tm{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.tm label{font-size:13px;color:var(--mut)}
+.stp{display:flex;align-items:center;gap:6px;margin-top:4px}
+.stp button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:20px;cursor:pointer}
+.stp output{flex:1;text-align:center;font-size:20px;font-weight:700}
+.rs{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 10px;font-size:16px;margin-bottom:6px}
+.rs.need{border-color:var(--bdink)}
+.hint{font-size:13px;color:var(--bdink);margin:0 0 10px}
+.pact{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:8px}
+.bar2{position:fixed;left:0;right:0;bottom:0;z-index:10;background:light-dark(rgb(244 244 243/.82),rgb(15 16 17/.82));backdrop-filter:blur(18px) saturate(180%);-webkit-backdrop-filter:blur(18px) saturate(180%);border-top:1px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+.bar2 .wrap{display:flex;gap:10px;align-items:center}
+.bar2 .info{flex:1;font-size:13px;color:var(--mut);line-height:1.3}
+.bar2 .info b{display:block;color:var(--ink);font-size:15px}
+@media (prefers-reduced-transparency:reduce){.bar2{background:var(--bg);backdrop-filter:none}}
+.toast{position:fixed;left:50%;bottom:86px;transform:translate(-50%,12px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;transition:opacity .2s,transform .2s;pointer-events:none;z-index:30;max-width:calc(100% - 32px)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<div class="sheet" id="sheet"><div class="scrim" data-close="1"></div><div class="panel" role="dialog" aria-modal="true" aria-labelledby="ph" id="panel"></div></div>
+<div class="bar2"><div class="wrap"><div class="info" id="binfo"></div><button class="btn" id="copy">Скопировать</button><button class="btn pri" id="approve">Утвердить неделю</button></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const H0=7,H1=20.5,COLS=14;
+const t=h=>Math.floor(h)+':'+(h%1?'30':'00');
+const iv=(a,b)=>t(a)+'-'+t(b);
+const fmt=x=>Number(x).toLocaleString('ru-RU',{maximumFractionDigits:1});
+/* Параметры, которые ведёт менеджер OpEx */
+const CFG={minPeople:2,maxBar:4,minExpPeak:2,util:.8,posPerCheck:1.5,secPerPos:81.48,peakShare:{7:.25,8:.33,9:.3,12:.3},maxShift:8,minShift:4,minTrainee:3,rate:560,peaks:[8,9,12,13]};
+const BASE={7:15,8:80,9:72,10:45,11:40,12:68,13:55,14:42,15:38,16:35,17:33,18:22,19:15,20:0};
+const TASKS={7:45,11:20,14:30,15:30,16:15,20:30};
+const DAYS=[{d:'2026-12-14',l:'пн, 14',f:.95},{d:'2026-12-15',l:'вт, 15',f:1},{d:'2026-12-16',l:'ср, 16',f:1},{d:'2026-12-17',l:'чт, 17',f:1.08,ev:'корпоратив в бизнес-центре, +8%'},{d:'2026-12-18',l:'пт, 18',f:.9}];
+const EMP=[
+ {id:'mb',n:'Марина Белова',r:'Лидер кофейни, оклад',g:'Лидер',exp:1,lim:20,lead:1,bar:[[8,10],[12,14]]},
+ {id:'as',n:'Анна Соколова',r:'Бариста-эксперт',g:'Эксперт и наставники',exp:1,lim:40},
+ {id:'dm',n:'Дарья Морозова',r:'Бариста-наставник',g:'Эксперт и наставники',exp:1,lim:40},
+ {id:'ev',n:'Екатерина Волкова',r:'Бариста-наставник Елены',g:'Эксперт и наставники',exp:1,lim:40},
+ {id:'ml',n:'Максим Лебедев',r:'Бариста',g:'Бариста',exp:1,lim:30},
+ {id:'an',n:'Алина Новикова',r:'Бариста',g:'Бариста',exp:1,lim:30},
+ {id:'ak',n:'Артём Кузнецов',r:'Бариста',g:'Бариста',exp:1,lim:30},
+ {id:'vo',n:'Виктория Орлова',r:'Бариста',g:'Бариста',exp:1,lim:30},
+ {id:'kp',n:'Ксения Павлова',r:'Бариста, до 250 ч',g:'Бариста',exp:0,lim:30},
+ {id:'et',n:'Елена Тихонова',r:'Стажёр, наставник Екатерина',g:'Стажёры',exp:0,lim:20,trainee:1,mentor:'ev'}];
+const E=id=>EMP.find(x=>x.id===id);
+/* Возможности из бота: [пн..пт], [с,до] | 0 = не может | null = не прислал */
+let AV={as:[[7,15.5],[7,15.5],[12,20.5],[7,15.5],[7,15.5]],dm:[[12,20.5],[12,20.5],[7,15.5],[12,20.5],[12,20.5]],ev:[[7,13],0,[7,15],[7,13],[10,18]],ml:[[7,12],[7,12],[7,12],[7,12],0],an:[[11,20.5],[14,20.5],0,[11,20.5],[14,20.5]],ak:[0,[7,16],[7,16],0,[7,14]],vo:[[15,20.5],[7,14],[14,20.5],[15,20.5],0],kp:[[10,17],[10,17],[10,17],null,null],et:[[9,14],0,[9,14],[9,14],0]};
+const REASONS=['Спрос будет другим: событие, акция, погода','Сотрудник попросил: учёба, здоровье, личное','Состав смены: нужен опытнее или наставник для стажёра','Лимит часов или ФОТ'];
+
+function need(day){const r=[];for(let h=7;h<=20;h++){const c=Math.round(BASE[h]*day.f),load=c*CFG.posPerCheck*CFG.secPerPos/60+(TASKS[h]||0),byH=load/(60*CFG.util),byP=c*(CFG.peakShare[h]||.25)*CFG.posPerCheck*CFG.secPerPos/60/(15*CFG.util);const n=h===20?1:Math.min(CFG.maxBar,Math.max(CFG.minPeople,Math.ceil(byH-1e-9),Math.ceil(byP-1e-9)));r.push({h,c,n,w:h===20?.5:1})}return r}
+/* доля часа, которую закрывает смена; последняя колонка это полчаса закрытия */
+const cover=(s,h)=>{const len=h===20?.5:1,a=Math.max(s[0],h),b=Math.min(s[1],h+len);return Math.max(0,b-a)/len};
+function planned(shifts){const p=Array(COLS).fill(0),e=Array(COLS).fill(0);for(const s of shifts){const em=E(s.id);if(em.trainee)continue;for(let i=0;i<COLS;i++){const c=cover([s.a,s.b],7+i);p[i]+=c;if(em.exp)e[i]+=c}}return{p,e}}
+function windows(a,b){const out=[];for(let L=CFG.minShift;L<=Math.min(CFG.maxShift,b-a)+1e-9;L+=.5)for(let x=a;x+L<=b+1e-9;x+=.5)out.push([x,x+L]);return out}
+/* цена дня для черновика: нехватка дороже лишнего часа, в пик дороже вдвойне */
+function cost(N,sh){const {p,e}=planned(sh);let c=0;for(let i=0;i<COLS;i++){const w=N[i].w,pk=CFG.peaks.includes(7+i);c+=Math.max(0,N[i].n-p[i])*w*(pk?4:3);c+=Math.max(0,p[i]-N[i].n)*w;if(pk&&e[i]<CFG.minExpPeak)c+=(CFG.minExpPeak-e[i])*1.5}return c}
+const len=s=>s.b-s.a;
+
+function draft(){const week=[],hrs={};EMP.forEach(e=>hrs[e.id]=0);let uid=0;
+ DAYS.forEach((day,di)=>{const N=need(day),sh=[];
+  for(const e of EMP)if(e.bar)for(const f of e.bar){sh.push({k:'d'+uid++,id:e.id,a:f[0],b:f[1],bar:1});hrs[e.id]+=f[1]-f[0]}
+  const free=em=>!em.lead&&!em.trainee&&AV[em.id]?.[di];
+  /* 1. жадно закрываем нехватку */
+  for(let n=0;n<12;n++){const base=cost(N,sh);let best=null;
+   for(const em of EMP){if(!free(em)||sh.some(s=>s.id===em.id))continue;const av=AV[em.id][di];
+    for(const w of windows(av[0],av[1])){if(hrs[em.id]+w[1]-w[0]>em.lim)continue;const c=cost(N,[...sh,{id:em.id,a:w[0],b:w[1]}])+(w[1]-w[0])*.01+hrs[em.id]*.004;if(c<base-.5&&(!best||c<best.c))best={c,id:em.id,a:w[0],b:w[1]}}}
+   if(!best)break;sh.push({k:'d'+uid++,id:best.id,a:best.a,b:best.b});hrs[best.id]+=best.b-best.a}
+  /* 2. подрезаем и сдвигаем смены, убираем лишние */
+  for(let it=0;it<3;it++)for(const s of sh.filter(x=>!x.bar)){const av=AV[s.id][di],em=E(s.id),rest=sh.filter(x=>x!==s);hrs[s.id]-=len(s);
+   let best={c:cost(N,rest),a:null};for(const w of windows(av[0],av[1])){if(hrs[s.id]+w[1]-w[0]>em.lim)continue;const c=cost(N,[...rest,{id:s.id,a:w[0],b:w[1]}])+(w[1]-w[0])*.01;if(c<best.c-1e-6)best={c,a:w[0],b:w[1]}}
+   if(best.a==null){sh.splice(sh.indexOf(s),1)}else{s.a=best.a;s.b=best.b;hrs[s.id]+=len(s)}}
+  /* 3. стажёр только вместе со своим наставником */
+  for(const tr of EMP.filter(x=>x.trainee)){const tav=AV[tr.id]?.[di],m=sh.find(x=>x.id===tr.mentor);if(!tav||!m)continue;const a=Math.max(tav[0],m.a),b=Math.min(tav[1],m.b);if(b-a>=CFG.minTrainee&&hrs[tr.id]+b-a<=tr.lim){sh.push({k:'d'+uid++,id:tr.id,a,b});hrs[tr.id]+=b-a}}
+  week.push(sh)});
+ return week}
+
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem('graph2:'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('graph2:'+k,JSON.stringify(v))}catch(e){}}};
+let DRAFT=draft(),edits=LS.get('edits',{}),invites=LS.get('inv',{}),approved=LS.get('appr',null),view='day',di=0,howOn=false,db=null,user=null;
+const save=()=>{LS.set('edits',edits);LS.set('inv',invites)};
+/* правки: ключ "день|ключ смены"; новые смены с ключом n… */
+function dayShifts(i){const out=[];
+ for(const s of DRAFT[i]){const e=edits[i+'|'+s.k];if(e?.del)continue;out.push(e?{...s,a:e.a,b:e.b,chg:1,r:e.r}:{...s})}
+ for(const key in edits){const [d,k]=key.split('|');const e=edits[key];if(+d===i&&e.add)out.push({k,id:e.id,a:e.a,b:e.b,chg:1,add:1,r:e.r})}
+ return out}
+const draftOf=(i,k)=>DRAFT[i].find(s=>s.k===k);
+function issues(i){const sh=dayShifts(i),out=[];for(const tr of EMP.filter(x=>x.trainee))for(const s of sh.filter(x=>x.id===tr.id)){const ms=sh.filter(x=>x.id===tr.mentor);const ok=ms.some(m=>m.a<=s.a&&m.b>=s.b);if(!ok)out.push(tr.n.split(' ')[0]+' '+iv(s.a,s.b)+' без наставника ('+E(tr.mentor).n.split(' ')[0]+')')}return out}
+const allIssues=()=>DAYS.flatMap((d,j)=>issues(j).map(x=>d.l+': '+x));
+const chgCount=()=>Object.keys(edits).length,needR=()=>Object.values(edits).filter(e=>!e.r).length;
+const cls=(n,p)=>{const pr=Math.round(p);if(pr===n)return'ok';if(Math.abs(pr-n)===1&&pr>0)return'wn';return'bd'};
+const arrowSym=(n,p)=>{const pr=Math.round(p);return pr===n?'✓':pr>n?'↑':'↓'};
+function toast(x){const el=$('toast');el.textContent=x;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2600)}
+const pos=(a,b)=>'left:calc('+((a-H0)/COLS*100)+'% + 2px);width:calc('+((Math.min(b,21)-a)/COLS*100)+'% - 4px)';
+const hoursOf=(id,j)=>dayShifts(j).filter(x=>x.id===id).reduce((q,x)=>q+len(x),0);
+const weekHours=id=>DAYS.reduce((a,_,j)=>a+hoursOf(id,j),0);
+function dayStats(j){const N=need(DAYS[j]),sh=dayShifts(j),{p}=planned(sh);
+ const nh=N.reduce((a,x)=>a+x.n*x.w,0),inh=p.reduce((a,x,i)=>a+x*N[i].w,0);
+ const lack=N.reduce((a,x,i)=>a+Math.max(0,x.n-p[i])*x.w,0),extra=N.reduce((a,x,i)=>a+Math.max(0,p[i]-x.n)*x.w,0);
+ const paid=sh.filter(s=>!E(s.id).lead).reduce((a,s)=>a+len(s),0);
+ return{N,sh,p,nh,inh,lack,extra,paid,fot:paid*CFG.rate}}
+function gaps(N,p){const out=[];let cur=null;for(let i=0;i<COLS;i++){const d=N[i].n-Math.round(p[i]);if(d>0){if(cur&&cur.d===d&&cur.b===7+i)cur.b=Math.min(20.5,8+i);else{cur={a:7+i,b:Math.min(20.5,8+i),d};out.push(cur)}}else cur=null}return out}
+
+function dayView(){const day=DAYS[di],S=dayStats(di),{N,sh,p}=S,{e:ex}=planned(sh);const maxC=Math.max(...N.map(x=>x.c),1);
+ const exWarn=CFG.peaks.filter(h=>ex[h-7]<CFG.minExpPeak).map(t),iss=issues(di);
+ let h='<section class="card"><div class="scroll"><div class="grid">';
+ h+='<div class="sum"><div>Чеков, прогноз<b>'+N.reduce((a,x)=>a+x.c,0)+'</b></div><div>ФОТ дня, руб.<b>'+Math.round(S.fot).toLocaleString('ru-RU')+'</b></div><div>Нужно, чел.-ч<b>'+fmt(S.nh)+'</b></div><div>В графике, чел.-ч<b>'+fmt(S.inh)+'</b></div><div>Лишние, чел.-ч<b>'+fmt(S.extra)+'</b></div><div>Нехватка, чел.-ч<b>'+fmt(S.lack)+'</b></div></div>';
+ h+=N.map(x=>'<div class="bars" title="'+x.c+' чеков"><div style="width:100%"><span>'+(x.c||'')+'</span><i style="height:'+Math.max(3,x.c/maxC*86)+'px"></i></div></div>').join('');
+ h+='<div></div>'+N.map((x,i)=>{const c=cls(x.n,p[i]);return'<div class="arrow"><i class="a-'+c+'" title="'+(c==='ok'?'Сотрудников достаточно':Math.round(p[i])>x.n?'Людей больше, чем нужно':'Людей меньше, чем нужно')+'">'+arrowSym(x.n,p[i])+'</i></div>'}).join('');
+ h+='<div class="lab r1">Рекомендовано <a data-how="1">Как считается?</a></div>'+N.map((x,i)=>'<div class="cell ctop c-'+cls(x.n,p[i])+'">'+x.n+'</div>').join('');
+ h+='<div class="lab r2">Запланировано</div>'+N.map((x,i)=>'<div class="cell c-'+cls(x.n,p[i])+'">'+Math.round(p[i])+'</div>').join('');
+ h+='</div></div><div class="how'+(howOn?' on':'')+'"><b>Рекомендовано</b>: людей нужно в час. Нагрузка часа (чеки × '+CFG.posPerCheck+' позиции × '+CFG.secPerPos+' сек по нормативам + задачи часа) делится на 60 минут × загрузка '+Math.round(CFG.util*100)+'%, пиковая 15-минутка считается так же; берём большее, не меньше '+CFG.minPeople+' и не больше '+CFG.maxBar+' у бара. <b>Человеко-часы</b>: сумма по часам, полчаса закрытия считается как 0,5. Стажёр в них не входит, лидер входит руками за баром, но не входит в ФОТ (у него оклад). <b>Черновик</b>: смены из возможностей в боте, сначала закрываем нехватку, потом подрезаем лишние часы; стажёр стоит только вместе со своим наставником. Параметры ведёт менеджер OpEx.'+(day.ev?'<br><b>Календарь:</b> '+esc(day.ev)+'.':'')+'</div></section>';
+ h+='<section class="card"><div class="scroll"><div class="grid hours"><div>На смене</div>'+N.map(x=>'<div>'+t(x.h)+'</div>').join('')+'</div><div class="grid">';
+ for(const g of [...new Set(EMP.map(e=>e.g))]){h+='<div class="grp">'+esc(g)+'</div>';
+  for(const em of EMP.filter(e=>e.g===g)){const all=sh.filter(x=>x.id===em.id),av=em.lead?null:AV[em.id]?.[di];
+   h+='<div class="who"><span class="ava">'+em.n.split(' ').map(w=>w[0]).join('')+'</span><div><b>'+esc(em.n)+'</b><span>'+esc(em.r)+' · '+fmt(weekHours(em.id))+' ч за неделю</span></div></div><div class="lane" data-lane="'+em.id+'" title="Нажмите на пустое место, чтобы поставить смену">'+N.map((x,i)=>{const c=cls(x.n,p[i]);return'<span class="col'+(c==='ok'?'':' c-'+c)+'" style="left:'+(i/COLS*100)+'%"></span>'}).join('');
+   for(const s of all){const bad=em.trainee&&iss.some(q=>q.includes(iv(s.a,s.b)));h+='<button class="shift'+(s.bar?' fixed':'')+(em.trainee?' tr':'')+(s.chg?' chg':'')+(bad?' bad':'')+'" style="'+pos(s.a,s.b)+'" data-sh="'+s.k+'"><span>'+t(s.a)+'</span><span>'+(s.bar?'бар':em.trainee?(bad?'нет наставника':'с наставником'):'')+'</span><span>'+t(s.b)+'</span></button>'}
+   if(em.lead)h+='';
+   else if(av===null)h+='<span class="av none miss">Не прислала возможности: бот напомнил</span>';
+   else if(av===0)h+='<span class="av none">Не может выйти</span>';
+   else h+='<button class="av" style="'+pos(av[0],av[1])+'" data-av="'+em.id+'">'+(all.length?'может '+iv(av[0],av[1]):'Может '+iv(av[0],av[1])+': поставить смену')+'</button>';
+   h+='</div>'}}
+ const G=gaps(N,p);const notes=[];
+ if(G.length)notes.push('<b>Не хватает людей:</b> '+G.map(g=>{const k=di+'|'+g.a;return esc(g.d+' чел. '+iv(g.a,g.b))+' '+(invites[k]?'<span class="btn ok" style="display:inline-flex;align-items:center">Приглашение ушло в бот</span>':'<button class="btn" data-inv="'+g.a+'" data-b="'+g.b+'" data-d="'+g.d+'">Пригласить через бота</button>')}).join(' '));
+ if(iss.length)notes.push('<b style="color:var(--bdink)">Стажёр не может стоять без наставника:</b> '+esc(iss.join('; ')));
+ if(exWarn.length)notes.push('<span style="color:var(--bdink)">Мало опытных в '+exWarn.join(', ')+'</span>');
+ h+='</div></div>'+(notes.length?'<div class="gap">'+notes.join(' ')+'</div>':'')+'</section>';
+ return h}
+
+function weekView(){let h='<section class="card"><div class="scroll"><div class="wk"><div class="h">Сотрудник</div>'+DAYS.map(d=>'<div class="h">'+d.l+'</div>').join('');
+ for(const em of EMP){h+='<div class="nm"><b>'+esc(em.n)+'</b><span>'+esc(em.r)+' · '+fmt(weekHours(em.id))+' из '+em.lim+' ч</span></div>';
+  DAYS.forEach((d,j)=>{const all=dayShifts(j).filter(x=>x.id===em.id),av=em.lead?null:AV[em.id]?.[j],chg=all.some(x=>x.chg);
+   h+='<div class="d">'+(all.length?'<div class="box on'+(chg?' chg':'')+'"><b>'+all.map(s=>iv(s.a,s.b)).join(', ')+'</b>'+(em.lead?'бар в пики':em.trainee?'с наставником':'может '+(av?iv(av[0],av[1]):''))+'</div>':em.lead?'<div class="box">Не за баром</div>':av===null?'<div class="box miss"><b>Не прислала</b>бот напомнил</div>':av?'<div class="box"><b>Может</b>'+iv(av[0],av[1])+'</div>':'<div class="box">Не может</div>')+'</div>'})}
+ const row=(name,sub,f)=>'<div class="nm"><b>'+name+'</b><span>'+sub+'</span></div>'+DAYS.map((d,j)=>'<div class="tot">'+f(dayStats(j))+'</div>').join('');
+ h+=row('Нужно / в графике','чел.-ч в день',s=>fmt(s.nh)+' / '+fmt(s.inh));
+ h+=row('Лишние и нехватка','чел.-ч в день',s=>(s.extra?'+'+fmt(s.extra):'0')+' / '+(s.lack?'<b style="color:var(--bdink)">–'+fmt(s.lack)+'</b>':'0'));
+ h+=row('ФОТ дня, руб.','без лидера, у него оклад',s=>Math.round(s.fot).toLocaleString('ru-RU'));
+ return h+'</div></div></section>'}
+
+function render(){document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
+ $('dlabel').textContent=view==='day'?DAYS[di].l+' дек.':'14-18 декабря';
+ $('main').innerHTML=view==='day'?dayView():weekView();
+ const ppl=EMP.filter(e=>!e.lead),sent=ppl.filter(e=>AV[e.id]&&AV[e.id].every(x=>x!==null)).length;
+ $('stat').innerHTML='Возможности в боте: <b>'+sent+' из '+ppl.length+'</b>'+(sent<ppl.length?' · <span class="bad">'+(ppl.length-sent)+' не прислали, бот напомнил</span>':'')+'<br>Черновик собран ср 9.12 в 10:00';
+ const nr=needR(),ai=allIssues().length;
+ $('binfo').innerHTML=approved?'<b>Неделя утверждена '+esc(approved)+'</b>перенесите в Dodo IS, бот разошлёт графики':'<b>Черновик на 14-18 декабря</b>'+(ai?'<span style="color:var(--bdink)">стажёр без наставника: '+ai+'</span>':nr?'<span style="color:var(--bdink)">без причины: '+nr+'</span>':'правок: '+chgCount());
+ $('approve').textContent=approved?'Утверждено':'Утвердить неделю'}
+
+/* редактор смены: существующей (k) или новой для сотрудника (id, a, b) */
+function openPanel(o){const em=E(o.id),av=em.lead?null:AV[o.id]?.[di];const isNew=!o.k;const key=isNew?di+'|n'+Date.now().toString(36):di+'|'+o.k;const dr=isNew?null:draftOf(di,o.k);
+ let a=o.a,b=o.b;
+ const draw=()=>{const changed=dr?(a!==dr.a||b!==dr.b):true,r=edits[key]?.r||'';
+  $('panel').innerHTML='<h3 id="ph">'+esc(em.n)+(isNew?': новая смена':'')+'</h3><p class="sub">'+esc(DAYS[di].l)+(em.lead?' · лидер, часы за баром':av?' · может '+iv(av[0],av[1]):av===null?' · возможности не прислала':' · по возможностям не может')+(dr?' · в черновике '+iv(dr.a,dr.b):'')+'</p>'+
+  '<div class="tm"><label>Начало<div class="stp"><button data-t="a" data-s="-.5" aria-label="Раньше">–</button><output>'+t(a)+'</output><button data-t="a" data-s=".5" aria-label="Позже">+</button></div></label><label>Конец<div class="stp"><button data-t="b" data-s="-.5" aria-label="Раньше">–</button><output>'+t(b)+'</output><button data-t="b" data-s=".5" aria-label="Позже">+</button></div></label></div>'+
+  (av&&(a<av[0]||b>av[1])?'<p class="hint" style="color:var(--wnink)">Смена выходит за возможности сотрудника</p>':'')+
+  (changed?'<select class="rs'+(r?'':' need')+'" id="rsn" aria-label="Причина"><option value="">Почему меняете черновик?</option>'+REASONS.map(x=>'<option'+(x===r?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select>'+(r?'':'<p class="hint">Без причины неделю не утвердить</p>'):'')+
+  '<div class="pact">'+(!isNew?'<button class="btn" data-act="del">Убрать смену</button>':'<span></span>')+'<span style="display:flex;gap:8px">'+(!isNew&&edits[key]?'<button class="btn" data-act="reset">Как в черновике</button>':'')+'<button class="btn" data-act="cancel">Отмена</button><button class="btn pri" data-act="ok">Готово</button></span></div>'};
+ const r0=edits[key]?.r||'';
+ draw();$('sheet').classList.add('on');$('panel').querySelector('button')?.focus();
+ $('panel').onclick=ev=>{const btn=ev.target.closest('button');if(!btn)return;
+  if(btn.dataset.t){const s=+btn.dataset.s;if(btn.dataset.t==='a')a=Math.min(b-1,Math.max(H0,a+s));else b=Math.max(a+1,Math.min(H1,b+s));draw();return}
+  const rs=$('rsn')?.value||'';
+  if(btn.dataset.act==='cancel'){if(isNew)delete edits[key];else if(edits[key])edits[key].r=r0;save();close();return}
+  if(btn.dataset.act==='del'){if(o.add)delete edits[key];else edits[key]={del:1,a:dr.a,b:dr.b,r:rs};save();close();return}
+  if(btn.dataset.act==='reset'){delete edits[key];save();close();return}
+  if(btn.dataset.act==='ok'){if(dr&&a===dr.a&&b===dr.b)delete edits[key];else edits[key]=isNew||o.add?{add:1,id:o.id,a,b,r:rs}:{a,b,r:rs};save();close()}};
+ $('panel').onchange=ev=>{if(ev.target.id==='rsn'){edits[key]={...(edits[key]||(isNew||o.add?{add:1,id:o.id}:{})),a,b,r:ev.target.value};draw()}}}
+function close(){$('sheet').classList.remove('on');render()}
+
+function copyText(){return DAYS.map((d,j)=>d.l+':\n'+dayShifts(j).sort((x,y)=>x.a-y.a).map(s=>'  '+E(s.id).n+' '+iv(s.a,s.b)+(s.bar?' (бар)':'')).join('\n')).join('\n')}
+document.addEventListener('click',async ev=>{
+ const b=ev.target.closest('button,a,[data-close]');
+ if(!b){const lane=ev.target.closest('.lane');if(lane){const r=lane.getBoundingClientRect();let a=H0+Math.floor((ev.clientX-r.left)/r.width*COLS*2)/2;a=Math.min(a,H1-1);const em=E(lane.dataset.lane),av=em.lead?null:AV[em.id]?.[di];let s=a,e=Math.min(H1,a+CFG.minShift);if(av&&a>=av[0]&&a<av[1]){s=av[0];e=Math.min(av[1],av[0]+CFG.maxShift)}if(em.trainee){const m=dayShifts(di).find(x=>x.id===em.mentor);if(m){s=Math.max(s,m.a);e=Math.min(e,m.b);if(e-s<1){s=m.a;e=m.b}}}openPanel({id:em.id,a:s,b:e})}return}
+ if(b.dataset.close){close();return}
+ if(b.dataset.v){view=b.dataset.v;render();return}
+ if(b.id==='prev'){if(view==='day'&&di>0){di--;render()}return}
+ if(b.id==='next'){if(view==='day'&&di<DAYS.length-1){di++;render()}return}
+ if(b.dataset.how){howOn=!howOn;render();return}
+ if(b.dataset.sh){const s=dayShifts(di).find(x=>x.k===b.dataset.sh);openPanel(s);return}
+ if(b.dataset.av){const av=AV[b.dataset.av][di];openPanel({id:b.dataset.av,a:av[0],b:Math.min(av[1],av[0]+CFG.maxShift)});return}
+ if(b.dataset.inv){const k=di+'|'+b.dataset.inv;invites[k]={a:+b.dataset.inv,b:+b.dataset.b,d:+b.dataset.d};save();
+  if(db){try{await db.collection('invites').add({shop:'omega',date:DAYS[di].d,from:t(+b.dataset.inv),to:t(+b.dataset.b),people:+b.dataset.d,at:new Date().toISOString()})}catch(e){}}
+  toast('Бот пригласит всех, у кого есть лимит часов');render();return}
+ if(b.id==='copy'){try{await navigator.clipboard.writeText(copyText());toast('График недели скопирован')}catch(e){toast('Не получилось скопировать')}return}
+ if(b.id==='approve'){if(approved){toast('Неделя уже утверждена');return}const ai=allIssues();if(ai.length){toast('Стажёр без наставника: '+ai[0]);return}const nr=needR();if(nr){toast('Укажите причину у '+nr+' правок');return}
+  const at=new Date().toLocaleString('ru-RU',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
+  if(db){try{const uid=user?await user.id():null;await db.doc('schedules/omega_2026-12-14').set({shop:'omega',week:'2026-12-14',days:DAYS.map((d,j)=>({date:d.d,shifts:dayShifts(j).map(s=>({id:s.id,name:E(s.id).n,from:t(s.a),to:t(s.b),bar:!!s.bar}))})),edits:Object.entries(edits).map(([k,v])=>({day:DAYS[+k.split('|')[0]].d,...v})),by:uid,at:new Date().toISOString()})}catch(e){toast('Не сохранилось, попробуйте ещё раз');return}}
+  approved=at;LS.set('appr',at);window.TMR&&TMR.auto();toast('Неделя утверждена: перенесите в Dodo IS');render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('sheet').classList.contains('on'))close()});window.__P={get db(){return db},get user(){return user}};
+
+render();
+(async()=>{try{db=await claude.use('db');user=await claude.use('user')}catch(e){db=null}
+ if(!db)return;
+ db.collection('availability').where('shop','==','omega').limit(500).onSnapshot(s=>{if(s.empty)return;const m={};
+  for(const d of s.docs){const v=d.data(),j=DAYS.findIndex(x=>x.d===v.date),em=EMP.find(x=>x.n===v.name);if(j<0||!em)continue;(m[em.id]??=Array(5).fill(null))[j]=v.from==null?0:[+v.from,+v.to]}
+  AV={...AV,...m};DRAFT=draft();render()},()=>{});
+})();
+}
+</script>
+<style id="drinkit-theme">
+/* Дринкит: белый + синий, плашки */
+:root,:root[data-theme]{color-scheme:light;--bg:#F3F5FB;--card:#FFFFFF;--ink:#0E1A33;--mut:#5B6782;--line:#E2E7F2;--soft:#F0F3FA;--bar:#DCE4FA;--sh:#1E46FF;--shtx:#fff;--ok:#E7EDFF;--okink:#1E46FF;--wn:#FFF0C7;--wnink:#9A5B00;--bd:#FDE1DE;--bdink:#C2261D;--av:#E9EEF9;--acc:#1E46FF}
+body{background:var(--bg)}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--acc);margin:0 0 6px}
+h1 small{display:inline-block;background:var(--ok);color:var(--acc);padding:2px 10px;border-radius:999px;font-size:13px;vertical-align:middle}
+.sel{border-radius:999px;padding-left:16px}
+.seg{background:var(--ok);border-radius:12px}
+.seg button{color:var(--acc);border-radius:9px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff;box-shadow:0 6px 16px rgb(30 70 255/.25)}
+.nav{border-radius:999px}
+.card{border-radius:20px;border:1px solid var(--line)}
+.shift{border-radius:8px}
+.shift.lk{background:#0E1A33}
+.shift.fixed{background:#0E1A33;cursor:pointer}
+.shift.tr{background:repeating-linear-gradient(135deg,#1E46FF 0 8px,#6F8BFF 8px 16px)}
+.gap{background:#FFF6F5;border-radius:0 0 20px 20px}
+.btn{border-radius:14px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:0 6px 16px rgb(30 70 255/.25)}
+.btn.ok{background:var(--ok);color:var(--acc)}
+.panel{border-radius:24px 24px 0 0}
+</style>
+<script>window.TMR_CFG={page:'график',place:'bar',anchor:'#binfo',ctx(){return{kind:'schedule',ru:'график',ctx:'2026-12-14',label:'график на 14–18 дек.'}}};</script><style id="tmr-css">
+.tmr{position:fixed;right:16px;bottom:96px;z-index:30;display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #E2E7F2;border-radius:999px;padding:6px;box-shadow:0 12px 32px rgb(30 70 255/.18);font-family:inherit}
+.tmr button{border:0;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tmr .go{display:flex;align-items:center;gap:8px;background:#E7EDFF;color:#1E46FF;border-radius:999px;padding:11px 18px 11px 14px;font-size:15px;font-weight:600}
+.tmr .go svg{width:18px;height:18px}
+.tmr .lbl{display:flex;flex-direction:column;padding:0 8px 0 12px;gap:3px;min-width:0}
+.tmr .t{font-variant-numeric:tabular-nums;font-weight:700;font-size:20px;line-height:1;display:flex;align-items:center;gap:8px;color:#0E1A33}
+.tmr .sub{font-size:12px;line-height:1.1;color:#5B6782;white-space:nowrap}
+.tmr .dot{width:9px;height:9px;border-radius:50%;background:#3DDC84;box-shadow:0 0 0 4px rgb(61 220 132/.25);flex:none}
+.tmr .ic{width:40px;height:40px;border-radius:50%;background:#F0F3FA;color:#0E1A33;display:grid;place-items:center;flex:none}
+.tmr .ic svg{width:16px;height:16px}
+.tmr .ok{background:#1E46FF;color:#fff;border-radius:999px;padding:11px 18px;font-size:15px;font-weight:700;flex:none}
+.tmr.run{background:#1E46FF;border-color:#1E46FF}
+.tmr.run .t{color:#fff}.tmr.run .sub{color:rgb(255 255 255/.8)}
+.tmr.run .ic{background:rgb(255 255 255/.18);color:#fff}
+.tmr.run .ok{background:#fff;color:#1E46FF}
+.tmr.pause .dot{background:#F2A93B;box-shadow:0 0 0 4px rgb(242 169 59/.25)}
+.tmr.inbar{position:static;box-shadow:none;margin-left:auto;margin-right:12px}
+.tmr-toast{position:fixed;right:16px;z-index:31;max-width:min(340px,calc(100vw - 32px));background:#0E1A33;color:#fff;border-radius:16px;padding:14px 16px;font-size:14px;line-height:1.4;box-shadow:0 12px 32px rgb(14 26 51/.25);opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none}
+.tmr-toast.on{opacity:1;transform:none}
+.tmr-toast b{display:block;font-size:15px;margin-bottom:2px}
+.tmr-toast span{color:rgb(255 255 255/.75)}
+.tmr-space{height:76px}
+@media(max-width:400px){.tmr .go{padding:10px 14px 10px 12px}.tmr .ok{padding:10px 14px}.tmr .t{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.tmr-toast{transition:none}}
+</style>
+<div class="tmr-toast" id="tmrToast" role="status" aria-live="polite"></div>
+<script>
+(()=>{
+const CFG=window.TMR_CFG;if(!CFG)return;
+const K='tmr:'+CFG.page,IDLE=120000,MIN_SEC=10;
+const CLOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg>',
+PAUSE='<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg>',
+PLAY='<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>';
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const blank=()=>({st:'idle',acc:0,from:0,began:null,kind:null,ru:null,pauses:0,auto:0,why:null});
+let S=ls.get(K,blank()),last=Date.now();
+if(S.st==='run'){S.st='pause';S.why='auto';S.from=0}
+const el=document.createElement('div');el.className='tmr'+(CFG.place==='bar'?' inbar':'');
+if(CFG.place==='bar'){const a=document.querySelector(CFG.anchor);a.after(el)}
+else{document.body.appendChild(el);const sp=document.createElement('div');sp.className='tmr-space';document.body.appendChild(sp)}
+const toastEl=document.getElementById('tmrToast');
+const now=()=>Date.now();
+const elapsed=()=>S.acc+(S.st==='run'?now()-S.from:0);
+const fmt=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60,p=n=>String(n).padStart(2,'0');return h?h+':'+p(m)+':'+p(x):p(m)+':'+p(x)};
+const wk=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x.toISOString().slice(0,10)};
+function place(){if(CFG.place==='bar')return;const b=document.querySelector(CFG.bar);const h=b?b.getBoundingClientRect().height:72;el.style.bottom=(h+14)+'px';toastEl.style.bottom=(h+14+64)+'px'}
+function save(){ls.set(K,S)}
+function render(){
+ const c=CFG.ctx();
+ if(S.st==='idle'){el.className='tmr'+(CFG.place==='bar'?' inbar':'');el.innerHTML='<button class="go" data-tm="start" aria-label="Засечь время на '+c.ru+'">'+CLOCK+'Засечь время</button>';return}
+ const run=S.st==='run';
+ el.className='tmr '+(run?'run':'pause')+(CFG.place==='bar'?' inbar':'');
+ el.innerHTML='<div class="lbl"><span class="t"><i class="dot"></i><span id="tmrT">'+fmt(elapsed())+'</span></span><span class="sub">'+(run?'':'пауза · ')+c.label+'</span></div>'+
+  '<button class="ic" data-tm="'+(run?'pause':'resume')+'" aria-label="'+(run?'Пауза':'Продолжить')+'">'+(run?PAUSE:PLAY)+'</button><button class="ok" data-tm="done">Готово</button>';
+ place()}
+function tick(){if(S.st!=='run')return;const t=document.getElementById('tmrT');if(t)t.textContent=fmt(elapsed());if(now()-last>IDLE)pause('auto',last)}
+function start(){const c=CFG.ctx();S={...blank(),st:'run',from:now(),began:new Date().toISOString(),kind:c.kind,ru:c.ru};last=now();save();render()}
+function pause(why,at){if(S.st!=='run')return;S.acc+=Math.max(0,(at||now())-S.from);S.st='pause';S.why=why;S.pauses++;if(why==='auto')S.auto++;save();render()}
+function resume(){if(S.st!=='pause')return;S.st='run';S.from=now();S.why=null;last=now();save();render()}
+function show(h,s,delay){setTimeout(()=>{toastEl.innerHTML='<b>'+h+'</b><span>'+s+'</span>';toastEl.classList.add('on');clearTimeout(toastEl._t);toastEl._t=setTimeout(()=>toastEl.classList.remove('on'),4200)},delay||0)}
+async function done(by){
+ if(S.st==='idle')return;
+ if(S.st==='run'){S.acc+=now()-S.from;S.st='pause'}
+ const sec=Math.round(S.acc/1000),c=CFG.ctx(),rec={shop:'omega',page:CFG.page,kind:S.kind||c.kind,what:S.ru||c.ru,ctx:c.ctx,label:c.label,start:S.began,end:new Date().toISOString(),seconds:sec,minutes:Math.round(sec/6)/10,pauses:S.pauses,autoPauses:S.auto,finishedBy:by};
+ const delay=by==='auto'?2600:0;
+ if(sec<MIN_SEC){S=blank();save();render();show('Меньше 10 секунд','такую запись не сохраняю',delay);return}
+ const log=ls.get(K+':log',[]);log.push({k:rec.kind,w:wk(new Date()),s:sec});ls.set(K+':log',log.slice(-300));
+ const wsum=log.filter(x=>x.k===rec.kind&&x.w===wk(new Date())).reduce((a,x)=>a+x.s,0);
+ S=blank();save();render();
+ const m=Math.max(1,Math.round(sec/60));
+ show('Записал '+m+' мин на '+rec.what,c.label+' · за неделю '+Math.max(1,Math.round(wsum/60))+' мин',delay);
+ try{const D=window.__P||{};if(D.db){const uid=D.user?await D.user.id():null;await D.db.collection('timers').add({...rec,by:uid,at:rec.end})}}catch(e){show('Время не сохранилось в базе','запись осталась на этом устройстве',delay+4400)}
+}
+window.TMR={auto(){if(S.st!=='idle')done('auto')}};
+el.addEventListener('click',e=>{const b=e.target.closest('[data-tm]');if(!b)return;const a=b.dataset.tm;
+ if(a==='start')start();else if(a==='pause')pause('manual');else if(a==='resume')resume();else if(a==='done')done('button')});
+const act=()=>{last=now();if(S.st==='pause'&&S.why==='auto')resume()};
+['pointerdown','keydown','wheel','touchstart','scroll','input'].forEach(ev=>document.addEventListener(ev,act,{passive:true,capture:true}));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause('auto')});
+window.addEventListener('resize',place);
+if(CFG.watch)CFG.watch(render);
+setInterval(tick,1000);render();
+})();
+</script>
+</body>
+</html>

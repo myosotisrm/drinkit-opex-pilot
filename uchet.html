@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Умный учёт</title>
+<meta name="claude:search" content="Умный учёт, пилот для лидера кофейни: короткий чек-лист учёта и готовый заказ мануфактуры по формуле на выбранную дату поставки. Годный остаток можно поправить, количество меняется кнопками плюс и минус с причиной из списка. Отдельная вкладка для бариста-эксперта: вечерняя ежедневная ревизия по шагам с чек-боксами и инструкцией по разбору расхождений. Похоже на автозаказ или рабочий лист закупки.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: спокойный рабочий лист на смену: ответ сверху, детали по нажатию
+   IDEA: накладная, где каждая цифра раскрывается и объясняет себя
+   PICTURE: карточка "к заказу" с крупным числом, чек-лист и список позиций
+   COLOUR and TYPE: тёплый белый и графит, один акцент: изумруд; Geist с табличными цифрами
+   LAYOUT: одна колонка до 760px, нижняя панель с главным действием */
+:root{color-scheme:light dark;--bg:light-dark(#fafaf9,#0f1011);--card:light-dark(#ffffff,#18191b);--ink:light-dark(#18181b,#f2f2f3);--mut:light-dark(#62656b,#a1a5ab);--line:light-dark(#e7e7e5,#2a2c2f);--soft:light-dark(#f2f2f0,#202225);--acc:light-dark(#0f7a4a,#3fcf8e);--accsoft:light-dark(#dcf5e8,#163b29);--warnink:light-dark(#7a4a00,#f5cf85);--badink:light-dark(#8f1d1d,#ffb3b3);--sh:0 1px 2px light-dark(rgb(24 24 27/.05),rgb(0 0 0/.4)),0 8px 24px light-dark(rgb(24 24 27/.06),rgb(0 0 0/.3))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;padding-bottom:100px}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+
+</head>
+<body>
+<style>
+header{padding:20px 0 8px}
+.brand{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(26px,5vw,34px);line-height:1.1;letter-spacing:-.02em;margin:0;font-weight:700}
+.shop{min-height:44px;border:1px solid var(--line);background-color:var(--card);border-radius:12px;padding:8px 36px 8px 12px;font-size:16px;font-weight:500;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(135deg,var(--mut) 50%,transparent 50%);background-position:calc(100% - 18px) 20px,calc(100% - 13px) 20px;background-size:5px 5px;background-repeat:no-repeat}
+.dates{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:14px 2px 6px;margin:0 -2px;scrollbar-width:none}
+.dates::-webkit-scrollbar{display:none}
+.dp{flex:none;scroll-snap-align:start;min-width:60px;min-height:56px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:6px 10px;display:grid;place-items:center;line-height:1.15;cursor:pointer;transition:transform .1s ease-out}
+.dp:active{transform:scale(.96)}
+.dp b{font-size:18px}.dp span{font-size:12px;color:var(--mut)}
+.dp[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.dp[aria-pressed=true] span{color:inherit;opacity:.75}
+.dp.past{opacity:.45}
+.meta{font-size:13px;color:var(--mut);margin:4px 0 0}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border-radius:14px;padding:4px;margin:14px 0 0}
+.seg button{min-height:44px;border:0;border-radius:11px;background:none;font-size:15px;font-weight:500;color:var(--mut);cursor:pointer;line-height:1.2;padding:6px 8px;transition:transform .1s ease-out}
+.seg button:active{transform:scale(.98)}
+.seg button[aria-selected=true]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px light-dark(rgb(24 24 27/.08),rgb(0 0 0/.4))}
+.seg small{display:block;font-size:12px;font-weight:400;color:var(--mut)}
+body[data-mode=be] .lk{display:none!important}
+body:not([data-mode=be]) .be{display:none!important}
+</style>
+<header><div class="wrap">
+ <div class="brand"><div><p class="eyebrow">ОПЕРАЦИОННОЕ СОВЕРШЕНСТВО · ДРИНКИТ · ПИЛОТ</p><h1>Умный учёт</h1></div><select id="shop" class="shop" aria-label="Кофейня"><option value="omega">Омега Плаза</option></select></div>
+ <div class="seg" role="tablist" aria-label="Роль"><button role="tab" data-mode="lk" aria-selected="true">Заказ<small>лидер кофейни</small></button><button role="tab" data-mode="be" aria-selected="false">Ежедневная ревизия<small>бариста-эксперт</small></button></div>
+ <div class="dates lk" id="dates" role="group" aria-label="Дата поставки"></div>
+ <p class="meta lk" id="loaded"></p>
+ <p class="meta be" id="beloaded"></p>
+</div></header>
+
+<style>
+.hero{background:var(--card);border-radius:20px;box-shadow:var(--sh);padding:18px;margin:10px 0 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:end}
+.hero .k{font-size:clamp(44px,11vw,60px);line-height:.95;letter-spacing:-.03em;font-weight:700;text-align:right}
+.hero .kl{font-size:14px;color:var(--mut);text-align:right}
+.when b{display:block;font-size:18px;line-height:1.3}
+.left{font-size:14px;font-weight:600;color:var(--acc)}.left.late{color:var(--badink)}
+.demo{grid-column:1/-1;font-size:12px;color:var(--mut);margin:10px 0 0}
+.step{background:var(--card);border-radius:18px;box-shadow:var(--sh);margin-bottom:12px;overflow:hidden}
+.hd{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:36px minmax(0,1fr) 20px;gap:12px;align-items:center;padding:14px 16px;min-height:64px;cursor:pointer}
+.hd:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.no{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-weight:700;font-size:15px}
+.step.done .no{background:var(--acc);color:var(--card)}
+.ttl{display:block;font-size:17px;font-weight:600;line-height:1.25}
+.st{display:block;font-size:14px;color:var(--mut);line-height:1.3;margin-top:2px}
+.st.b{color:var(--badink)}.st.w{color:var(--warnink)}
+.chev{width:10px;height:10px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg) translate(-3px,-3px);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.step.open .chev{transform:rotate(225deg) translate(-3px,-3px)}
+.bd{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s cubic-bezier(.2,.8,.2,1)}
+.step.open .bd{grid-template-rows:1fr}
+.bd>div{overflow:hidden}
+.in{padding:0 16px 16px}
+.how{font-size:15px;color:var(--mut);margin:0 0 12px;max-width:62ch}
+</style>
+<main class="wrap lk" id="lkmain">
+<section class="hero" aria-live="polite">
+ <div class="when"><b id="dl"></b><span class="left" id="left"></span></div>
+ <div><div class="k" id="cnt"></div><div class="kl" id="cntl"></div></div>
+ <p class="demo">Цифры демонстрационные, близкие к Омеге</p>
+</section>
+
+<style>
+.ck{display:grid;gap:8px}
+.ck label{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;align-items:center;min-height:56px;padding:10px 12px;border-radius:14px;background:var(--soft);cursor:pointer;transition:transform .1s ease-out}
+.ck label:active{transform:scale(.99)}
+.ck input{appearance:none;width:26px;height:26px;margin:0;border:2px solid var(--mut);border-radius:8px;display:grid;place-items:center;cursor:pointer;transition:background .15s,border-color .15s}
+.ck input:checked{background:var(--acc);border-color:var(--acc)}
+.ck input:checked::after{content:"";width:7px;height:13px;border:solid var(--card);border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.ck b{display:block;font-weight:600}.ck span{display:block;font-size:14px;color:var(--mut);line-height:1.3}
+</style>
+<section class="step" id="s-uchet">
+ <button class="hd" data-st="uchet" aria-expanded="false"><span class="no" id="n-uchet">1</span><span><span class="ttl">Учёт в порядке</span><span class="st" id="st-uchet"></span></span><span class="chev"></span></button>
+ <div class="bd"><div><div class="in">
+  <p class="how">Заказ считается от остатка. Отметь, что всё внесено:</p>
+  <div class="ck" id="ck"></div>
+ </div></div></div>
+</section>
+
+<style>
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 0 6px;scrollbar-width:none}
+.chip{flex:none;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.it{border-bottom:1px solid var(--line)}
+.it:last-child{border-bottom:0}
+.it>button{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;min-height:60px;cursor:pointer}
+.it>button:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:8px}
+.nm{font-weight:600;font-size:16px;line-height:1.25}
+.fl{font-size:13px;margin-top:3px;color:var(--mut)}.fl.w{color:var(--warnink)}.fl.b{color:var(--badink)}.fl.a{color:var(--acc)}
+.qty{text-align:right;white-space:nowrap}
+.qty b{font-size:28px;font-weight:700;letter-spacing:-.02em}
+.qty small{font-size:14px;color:var(--mut);margin-left:3px}
+.qty s{display:block;font-size:12px;color:var(--mut)}
+.it.chg .qty b{color:var(--acc)}
+.det{display:grid;grid-template-rows:0fr;transition:grid-template-rows .25s cubic-bezier(.2,.8,.2,1)}
+.it.open .det{grid-template-rows:1fr}
+.det>div{overflow:hidden}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 10px}
+.nums>*{display:block;background:var(--soft);border-radius:12px;padding:8px 10px;font-size:12px;color:var(--mut);line-height:1.2}
+.nums b{display:block;font-size:18px;color:var(--ink);margin-bottom:2px}
+.nums .ed{background:var(--card);border:2px solid var(--line)}
+.nums .ed.fix{border-color:var(--acc)}
+.nums .ed{cursor:text}
+.nums .ed input{display:block;width:100%;border:0;border-bottom:1px dashed var(--mut);border-radius:0;background:none;padding:0;color:var(--ink);font-size:18px;font-weight:700;margin-bottom:2px;-moz-appearance:textfield}
+.nums .ed input::-webkit-outer-spin-button,.nums .ed input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.ex{font-size:14px;color:var(--mut);margin:0 0 12px}
+.stp{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.pm{width:52px;height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:26px;line-height:1;cursor:pointer;transition:transform .1s ease-out}
+.pm:active{transform:scale(.94)}
+.stp output{min-width:72px;text-align:center;font-size:26px;font-weight:700}
+.rst{font-size:14px;color:var(--mut);background:none;border:0;min-height:44px;cursor:pointer;text-decoration:underline}
+select.sel{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 10px;font-size:16px}
+select.sel.need{border-color:var(--badink)}
+.hint{font-size:13px;color:var(--badink);margin:6px 0 0}
+.empty{padding:16px 0;color:var(--mut);font-size:15px}
+@media(max-width:440px){.nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="step" id="s-man">
+ <button class="hd" data-st="man" aria-expanded="false"><span class="no">2</span><span><span class="ttl">Заказ мануфактуры</span><span class="st" id="st-man"></span></span><span class="chev"></span></button>
+ <div class="bd"><div><div class="in" id="man"></div></div></div>
+</section>
+</main>
+
+<style>
+.rv .ck label{min-height:60px}
+.when2 b{display:block;font-size:18px;line-height:1.3}
+.when2 span{font-size:14px;color:var(--mut)}
+.tm{font-size:13px;font-weight:600;color:var(--acc);margin:0 0 10px}
+.man ol{margin:0;padding:0;list-style:none;counter-reset:m;display:grid;gap:14px}
+.man ol>li{counter-increment:m;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px}
+.man ol>li::before{content:counter(m);width:26px;height:26px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:700;font-size:13px}
+.man b{font-weight:600}
+.man p{margin:0;font-size:15px;line-height:1.45}
+.rules{display:grid;gap:6px;margin:10px 0 0}
+.rule{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.35}
+.rule .sg{color:var(--mut)}
+.rule .cz{display:block;font-weight:600;margin-top:2px}
+.rule .act{display:block;color:var(--acc);margin-top:2px}
+.why{font-size:14px;color:var(--mut);background:var(--accsoft);border-radius:12px;padding:10px 12px;margin:14px 0 0}
+</style>
+<main class="wrap be rv" id="bemain">
+<section class="hero" aria-live="polite">
+ <div class="when2"><b id="bedl"></b><span id="betm"></span></div>
+ <div><div class="k" id="becnt"></div><div class="kl">шагов отмечено</div></div>
+ <p class="demo">Это твоя инструкция на закрытие. Отметки утром увидит лидер кофейни.</p>
+</section>
+
+<section class="step" id="r-1">
+ <button class="hd" data-rv="1" aria-expanded="false"><span class="no" id="rn-1">1</span><span><span class="ttl">Подготовка к закрытию</span><span class="st" id="rs-1"></span></span><span class="chev"></span></button>
+ <div class="bd"><div><div class="in"><p class="tm">За 30 минут до закрытия, с 20:00</p><div class="ck" data-grp="1"></div></div></div></div>
+</section>
+<section class="step" id="r-2">
+ <button class="hd" data-rv="2" aria-expanded="false"><span class="no" id="rn-2">2</span><span><span class="ttl">Списания</span><span class="st" id="rs-2"></span></span><span class="chev"></span></button>
+ <div class="bd"><div><div class="in"><p class="tm">После закрытия, с 20:30</p><div class="ck" data-grp="2"></div></div></div></div>
+</section>
+<section class="step" id="r-3">
+ <button class="hd" data-rv="3" aria-expanded="false"><span class="no" id="rn-3">3</span><span><span class="ttl">Остатки в Dodo IS</span><span class="st" id="rs-3"></span></span><span class="chev"></span></button>
+ <div class="bd"><div><div class="in"><p class="tm">После прекращения продаж</p><div class="ck" data-grp="3"></div></div></div></div>
+</section>
+<section class="step man" id="r-4">
+ <button class="hd" data-rv="4" aria-expanded="false"><span class="no">4</span><span><span class="ttl">Анализ расхождений</span><span class="st">Инструкция по шагам</span></span><span class="chev"></span></button>
+ <div class="bd"><div><div class="in">
+  <ol>
+   <li><p><b>Открой отчёт ежедневной ревизии в Dodo IS.</b> Расхождения там уже отсортированы по размеру: начни с самых больших.</p></li>
+   <li><div><p><b>Для каждой позиции найди вероятную причину.</b> Сверься с признаками:</p>
+    <div class="rules">
+     <div class="rule"><span class="sg">Поставка была, а прихода нет</span><span class="cz">Не внесён приход</span><span class="act">Внеси приход по накладной</span></div>
+     <div class="rule"><span class="sg">Вчера –2, сегодня +2</span><span class="cz">Ошибка подсчёта</span><span class="act">Пересчитай позицию</span></div>
+     <div class="rule"><span class="sg">Две похожие позиции: у одной минус, у другой столько же плюс</span><span class="cz">Пересорт</span><span class="act">Проверь выкладку и что пробивали на кассе</span></div>
+     <div class="rule"><span class="sg">Был стоп из-за брака, срока или переделки, а списания нет</span><span class="cz">Не проведено списание</span><span class="act">Проведи списание</span></div>
+     <div class="rule"><span class="sg">Ни один признак не подошёл</span><span class="cz">Причина не найдена</span><span class="act">Пересчитай позицию ещё раз</span></div>
+    </div></div></li>
+   <li><p><b>Исправь сразу то, что можно исправить сейчас:</b> приход, списание, пересчёт. Остатки правятся здесь и сейчас, а не через день.</p></li>
+   <li><p><b>Остальное оставь лидеру.</b> Утром ЛК увидит расхождения без причины и решит, что делать.</p></li>
+  </ol>
+  <p class="why">Зачем это всё: заказ на мануфактуру считается от остатка. Неверный остаток вечером значит неверный заказ утром. Спасибо, что считаешь точно!</p>
+ </div></div></div>
+</section>
+</main>
+
+<style>
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:10;background:light-dark(rgb(250 250 249/.8),rgb(15 16 17/.8));backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-top:1px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+.bar .wrap{display:flex;gap:10px;align-items:center}
+.bar .info{flex:1;font-size:13px;color:var(--mut);line-height:1.3}
+.bar .info b{display:block;color:var(--ink);font-size:15px}
+.btn{min-height:48px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:500;cursor:pointer;transition:transform .1s ease-out}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media (prefers-reduced-transparency:reduce){.bar{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}}
+.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,12px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;transition:opacity .2s,transform .2s;pointer-events:none;z-index:11;max-width:calc(100% - 32px)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<div class="bar"><div class="wrap lk"><div class="info" id="barinfo"></div><button class="btn" id="copyall">Скопировать</button><button class="btn pri" id="sendb">Перенёс</button></div><div class="wrap be"><div class="info" id="bebar"></div><button class="btn pri" id="revdone">Ревизия внесена</button></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script id="payload" type="application/json">{"days":{"2026-12-08":{"food":[{"n":"Сэндвич с курицей","s":[22,17,23,21],"st":[null,15,null,null],"an":null,"ash":null,"stock":6,"exp":1,"inc":20,"bef":20,"last":31,"lead":48,"pr":320,"co":110,"su":0.4,"wo":0.5,"pk":1,"ev":0},{"n":"Сэндвич ветчина и сыр","s":[17,15,14,12],"st":[13,13,null,null],"an":null,"ash":null,"stock":3,"exp":2,"inc":16,"bef":16,"last":22,"lead":48,"pr":290,"co":95,"su":0.4,"wo":0.5,"pk":1,"ev":0},{"n":"Круассан с лососем","s":[9,11,7,10],"st":[null,null,null,15],"an":null,"ash":null,"stock":3,"exp":0,"inc":10,"bef":10,"last":13,"lead":48,"pr":390,"co":160,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Боул с киноа","s":[7,6,8,7],"st":[null,null,null,null],"an":null,"ash":null,"stock":1,"exp":1,"inc":7,"bef":7,"last":11,"lead":48,"pr":420,"co":150,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Сырники","s":[12,11,10,14],"st":[15,null,16,null],"an":null,"ash":null,"stock":7,"exp":3,"inc":12,"bef":13,"last":16,"lead":48,"pr":260,"co":70,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Чиабатта с моцареллой (новинка)","s":[null,null,null,null],"st":[null,null,null,null],"an":"Сэндвич ветчина и сыр","ash":0.6,"stock":0,"exp":0,"inc":7,"bef":8,"last":null,"lead":48,"pr":310,"co":105,"su":0.5,"wo":0.5,"pk":1,"ev":0},{"n":"Чизкейк","s":[6,7,5,7],"st":[null,null,null,null],"an":null,"ash":null,"stock":9,"exp":0,"inc":7,"bef":6,"last":6,"lead":48,"pr":280,"co":90,"su":0.5,"wo":0.3,"pk":1,"ev":0},{"n":"Тирамису","s":[4,4,3,5],"st":[13,null,14,null],"an":null,"ash":null,"stock":6,"exp":2,"inc":4,"bef":4,"last":5,"lead":48,"pr":300,"co":95,"su":0.5,"wo":0.3,"pk":1,"ev":0}],"bases":[{"n":"Основа манго-маракуйя","dr":[["Лимонад манго-маракуйя",37,60]],"stock":1.4,"exp":0.0,"inc":2.5,"bef":2.5,"last":2,"lead":48,"pr":4200,"co":450,"su":0.3,"wo":0.3,"pk":1,"ev":0},{"n":"Основа клубника-базилик","dr":[["Лимонад клубника-базилик",24,60]],"stock":1.3,"exp":0.0,"inc":1.5,"bef":1.44,"last":2,"lead":48,"pr":4000,"co":420,"su":0.3,"wo":0.3,"pk":1,"ev":0},{"n":"Сироп ваниль домашний","dr":[["Айс-латте ваниль",66,20],["Капучино ваниль",29,15]],"stock":1.1,"exp":0.0,"inc":1.8,"bef":1.6,"last":3,"lead":72,"pr":9000,"co":300,"su":0.2,"wo":0.3,"pk":1,"ev":0},{"n":"Соус карамель-соль","dr":[["Раф карамель-соль (новинка)",34,25]],"stock":0.0,"exp":0.0,"inc":0.9,"bef":0.89,"last":null,"lead":72,"pr":8000,"co":500,"su":0.3,"wo":0.3,"pk":0.5,"ev":0},{"n":"Колд брю концентрат","dr":[["Колд брю",26,120]],"stock":1.2,"exp":0.7,"inc":3.2,"bef":3.13,"last":5,"lead":48,"pr":2500,"co":350,"su":0.2,"wo":0.5,"pk":1,"ev":0}],"ewl":[],"ev":null},"2026-12-09":{"food":[{"n":"Сэндвич с курицей","s":[22,18,24,21],"st":[null,15,null,null],"an":null,"ash":null,"stock":6,"exp":4,"inc":22,"bef":22,"last":26,"lead":48,"pr":320,"co":110,"su":0.4,"wo":0.5,"pk":1,"ev":0},{"n":"Сэндвич ветчина и сыр","s":[16,15,17,14],"st":[null,null,null,null],"an":null,"ash":null,"stock":3,"exp":3,"inc":16,"bef":16,"last":20,"lead":48,"pr":290,"co":95,"su":0.4,"wo":0.5,"pk":1,"ev":0},{"n":"Круассан с лососем","s":[9,12,8,10],"st":[null,null,13,null],"an":null,"ash":null,"stock":2,"exp":2,"inc":11,"bef":11,"last":14,"lead":48,"pr":390,"co":160,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Боул с киноа","s":[7,6,9,8],"st":[null,null,null,null],"an":null,"ash":null,"stock":1,"exp":1,"inc":8,"bef":8,"last":10,"lead":48,"pr":420,"co":150,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Сырники","s":[12,13,11,14],"st":[null,null,16,null],"an":null,"ash":null,"stock":5,"exp":5,"inc":13,"bef":13,"last":18,"lead":48,"pr":260,"co":70,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Чиабатта с моцареллой (новинка)","s":[null,null,null,null],"st":[null,null,null,null],"an":"Сэндвич ветчина и сыр","ash":0.6,"stock":0,"exp":0,"inc":8,"bef":9,"last":null,"lead":48,"pr":310,"co":105,"su":0.5,"wo":0.5,"pk":1,"ev":0},{"n":"Чизкейк","s":[6,7,5,8],"st":[null,null,null,null],"an":null,"ash":null,"stock":8,"exp":1,"inc":7,"bef":6,"last":8,"lead":48,"pr":280,"co":90,"su":0.5,"wo":0.3,"pk":1,"ev":0},{"n":"Тирамису","s":[4,5,3,5],"st":[null,null,14,null],"an":null,"ash":null,"stock":5,"exp":5,"inc":4,"bef":4,"last":6,"lead":48,"pr":300,"co":95,"su":0.5,"wo":0.3,"pk":1,"ev":0}],"bases":[{"n":"Основа манго-маракуйя","dr":[["Лимонад манго-маракуйя",40,60]],"stock":1.5,"exp":0,"inc":2.4,"bef":2.4,"last":3,"lead":48,"pr":4200,"co":450,"su":0.3,"wo":0.3,"pk":1,"ev":0},{"n":"Основа клубника-базилик","dr":[["Лимонад клубника-базилик",25,60]],"stock":1,"exp":0.5,"inc":1.5,"bef":1.5,"last":2,"lead":48,"pr":4000,"co":420,"su":0.3,"wo":0.3,"pk":1,"ev":0},{"n":"Сироп ваниль домашний","dr":[["Айс-латте ваниль",70,20],["Капучино ваниль",30,15]],"stock":1,"exp":0,"inc":1.8,"bef":1.85,"last":3,"lead":72,"pr":9000,"co":300,"su":0.2,"wo":0.3,"pk":1,"ev":0},{"n":"Соус карамель-соль","dr":[["Раф карамель-соль (новинка)",35,25]],"stock":0,"exp":0,"inc":0.9,"bef":0.875,"last":null,"lead":72,"pr":8000,"co":500,"su":0.3,"wo":0.3,"pk":0.5,"ev":0},{"n":"Колд брю концентрат","dr":[["Колд брю",30,120]],"stock":2,"exp":1,"inc":3.6,"bef":3.6,"last":5,"lead":48,"pr":2500,"co":350,"su":0.2,"wo":0.5,"pk":1,"ev":0}],"ewl":[{"n":"Молоко 3,2%","g":"Кофе и молоко","u":"л","avg":51,"sd":6,"stock":70,"pk":12,"last":120,"ev":0},{"n":"Молоко овсяное","g":"Кофе и молоко","u":"л","avg":9,"sd":2,"stock":14,"pk":6,"last":24,"ev":0},{"n":"Кофе в зёрнах","g":"Кофе и молоко","u":"кг","avg":3.2,"sd":0.5,"stock":5,"pk":1,"last":8,"ev":0},{"n":"Сливки 33%","g":"Скоропорт с заменой","u":"л","avg":2.5,"sd":0.8,"stock":3,"pk":1,"last":6,"ev":0},{"n":"Круассаны","g":"Скоропорт с заменой","u":"шт","avg":28,"sd":6,"stock":10,"pk":12,"last":72,"ev":0},{"n":"Сэндвичи","g":"Скоропорт с заменой","u":"шт","avg":18,"sd":5,"stock":6,"pk":6,"last":36,"ev":0.2},{"n":"Бананы","g":"Скоропорт с заменой","u":"кг","avg":1.5,"sd":0.4,"stock":1,"pk":1,"last":4,"ev":0},{"n":"Сироп ванильный","g":"Сухое и расходники","u":"бут","avg":0.4,"sd":0.2,"stock":2,"pk":1,"last":1,"ev":0},{"n":"Стаканы 350 мл","g":"Сухое и расходники","u":"шт","avg":180,"sd":30,"stock":400,"pk":50,"last":250,"ev":0},{"n":"Крышки 80 мм","g":"Сухое и расходники","u":"шт","avg":230,"sd":35,"stock":520,"pk":100,"last":300,"ev":0}],"ev":null},"2026-12-10":{"food":[{"n":"Сэндвич с курицей","s":[23,17,28,20],"st":[null,15,null,null],"an":null,"ash":null,"stock":7,"exp":3,"inc":22,"bef":22,"last":34,"lead":48,"pr":320,"co":110,"su":0.4,"wo":0.5,"pk":1,"ev":0},{"n":"Сэндвич ветчина и сыр","s":[15,17,18,16],"st":[13,null,null,null],"an":null,"ash":null,"stock":3,"exp":3,"inc":17,"bef":16,"last":22,"lead":48,"pr":290,"co":95,"su":0.4,"wo":0.5,"pk":1,"ev":0},{"n":"Круассан с лососем","s":[9,12,8,10],"st":[null,null,13,null],"an":null,"ash":null,"stock":1,"exp":1,"inc":11,"bef":11,"last":15,"lead":48,"pr":390,"co":160,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Боул с киноа","s":[8,6,9,9],"st":[null,null,null,null],"an":null,"ash":null,"stock":1,"exp":0,"inc":9,"bef":9,"last":11,"lead":48,"pr":420,"co":150,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Сырники","s":[12,15,11,14],"st":[15,null,16,13],"an":null,"ash":null,"stock":7,"exp":1,"inc":14,"bef":13,"last":14,"lead":48,"pr":260,"co":70,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Чиабатта с моцареллой (новинка)","s":[null,null,null,null],"st":[null,null,null,null],"an":"Сэндвич ветчина и сыр","ash":0.6,"stock":0,"exp":0,"inc":9,"bef":10,"last":null,"lead":48,"pr":310,"co":105,"su":0.5,"wo":0.5,"pk":1,"ev":0},{"n":"Чизкейк","s":[6,8,6,9],"st":[null,null,15,null],"an":null,"ash":null,"stock":9,"exp":1,"inc":7,"bef":6,"last":7,"lead":48,"pr":280,"co":90,"su":0.5,"wo":0.3,"pk":1,"ev":0},{"n":"Тирамису","s":[4,5,4,6],"st":[null,13,null,null],"an":null,"ash":null,"stock":4,"exp":2,"inc":4,"bef":4,"last":7,"lead":48,"pr":300,"co":95,"su":0.5,"wo":0.3,"pk":1,"ev":0}],"bases":[{"n":"Основа манго-маракуйя","dr":[["Лимонад манго-маракуйя",41,60]],"stock":1.9,"exp":0.0,"inc":2.6,"bef":2.57,"last":3,"lead":48,"pr":4200,"co":450,"su":0.3,"wo":0.3,"pk":1,"ev":0},{"n":"Основа клубника-базилик","dr":[["Лимонад клубника-базилик",25,60]],"stock":0.7,"exp":0.3,"inc":1.6,"bef":1.58,"last":2,"lead":48,"pr":4000,"co":420,"su":0.3,"wo":0.3,"pk":1,"ev":0},{"n":"Сироп ваниль домашний","dr":[["Айс-латте ваниль",71,20],["Капучино ваниль",30,15]],"stock":1.0,"exp":0.0,"inc":1.8,"bef":1.84,"last":4,"lead":72,"pr":9000,"co":300,"su":0.2,"wo":0.3,"pk":1,"ev":0},{"n":"Соус карамель-соль","dr":[["Раф карамель-соль (новинка)",40,25]],"stock":0.0,"exp":0.0,"inc":1.0,"bef":0.89,"last":null,"lead":72,"pr":8000,"co":500,"su":0.3,"wo":0.3,"pk":0.5,"ev":0},{"n":"Колд брю концентрат","dr":[["Колд брю",33,120]],"stock":1.5,"exp":0.7,"inc":3.8,"bef":3.71,"last":6,"lead":48,"pr":2500,"co":350,"su":0.2,"wo":0.5,"pk":1,"ev":0}],"ewl":[],"ev":null},"2026-12-11":{"food":[{"n":"Сэндвич с курицей","s":[20,18,19,18],"st":[null,null,null,null],"an":null,"ash":null,"stock":7,"exp":3,"inc":19,"bef":18,"last":22,"lead":48,"pr":320,"co":110,"su":0.4,"wo":0.5,"pk":1,"ev":0},{"n":"Сэндвич ветчина и сыр","s":[14,14,17,13],"st":[null,15,null,null],"an":null,"ash":null,"stock":4,"exp":1,"inc":15,"bef":13,"last":15,"lead":48,"pr":290,"co":95,"su":0.4,"wo":0.5,"pk":1,"ev":0},{"n":"Круассан с лососем","s":[9,11,6,9],"st":[null,null,null,13],"an":null,"ash":null,"stock":3,"exp":0,"inc":10,"bef":10,"last":14,"lead":48,"pr":390,"co":160,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Боул с киноа","s":[7,5,7,7],"st":[null,null,null,null],"an":null,"ash":null,"stock":1,"exp":0,"inc":8,"bef":7,"last":11,"lead":48,"pr":420,"co":150,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Сырники","s":[10,12,10,14],"st":[null,null,16,null],"an":null,"ash":null,"stock":5,"exp":5,"inc":11,"bef":11,"last":15,"lead":48,"pr":260,"co":70,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Чиабатта с моцареллой (новинка)","s":[null,null,null,null],"st":[null,null,null,null],"an":"Сэндвич ветчина и сыр","ash":0.6,"stock":0,"exp":0,"inc":7,"bef":8,"last":10,"lead":48,"pr":310,"co":105,"su":0.5,"wo":0.5,"pk":1,"ev":0},{"n":"Чизкейк","s":[5,6,5,8],"st":[null,15,null,null],"an":null,"ash":null,"stock":11,"exp":0,"inc":7,"bef":5,"last":6,"lead":48,"pr":280,"co":90,"su":0.5,"wo":0.3,"pk":1,"ev":0},{"n":"Тирамису","s":[3,4,2,5],"st":[null,null,14,null],"an":null,"ash":null,"stock":5,"exp":3,"inc":3,"bef":3,"last":7,"lead":48,"pr":300,"co":95,"su":0.5,"wo":0.3,"pk":1,"ev":0}],"bases":[{"n":"Основа манго-маракуйя","dr":[["Лимонад манго-маракуйя",40,60]],"stock":1.4,"exp":0.0,"inc":2.4,"bef":2.17,"last":3,"lead":48,"pr":4200,"co":450,"su":0.3,"wo":0.3,"pk":1,"ev":0},{"n":"Основа клубника-базилик","dr":[["Лимонад клубника-базилик",21,60]],"stock":1.3,"exp":0.3,"inc":1.4,"bef":1.45,"last":2,"lead":48,"pr":4000,"co":420,"su":0.3,"wo":0.3,"pk":1,"ev":0},{"n":"Сироп ваниль домашний","dr":[["Айс-латте ваниль",68,20],["Капучино ваниль",26,15]],"stock":0.7,"exp":0.0,"inc":1.7,"bef":1.59,"last":3,"lead":72,"pr":9000,"co":300,"su":0.2,"wo":0.3,"pk":1,"ev":0},{"n":"Соус карамель-соль","dr":[["Раф карамель-соль (новинка)",30,25]],"stock":0.0,"exp":0.0,"inc":0.8,"bef":0.83,"last":null,"lead":72,"pr":8000,"co":500,"su":0.3,"wo":0.3,"pk":0.5,"ev":0},{"n":"Колд брю концентрат","dr":[["Колд брю",25,120]],"stock":2.9,"exp":0.8,"inc":2.9,"bef":3.46,"last":4,"lead":48,"pr":2500,"co":350,"su":0.2,"wo":0.5,"pk":1,"ev":0}],"ewl":[{"n":"Молоко 3,2%","g":"Кофе и молоко","u":"л","avg":46,"sd":6,"stock":53,"pk":12,"last":122,"ev":0},{"n":"Молоко овсяное","g":"Кофе и молоко","u":"л","avg":8.3,"sd":2,"stock":6.7,"pk":6,"last":18,"ev":0},{"n":"Кофе в зёрнах","g":"Кофе и молоко","u":"кг","avg":2.7,"sd":0.5,"stock":3.3,"pk":1,"last":6,"ev":0},{"n":"Сливки 33%","g":"Скоропорт с заменой","u":"л","avg":2.2,"sd":0.8,"stock":1.7,"pk":1,"last":5,"ev":0},{"n":"Круассаны","g":"Скоропорт с заменой","u":"шт","avg":24,"sd":6,"stock":5,"pk":12,"last":54,"ev":0},{"n":"Сэндвичи","g":"Скоропорт с заменой","u":"шт","avg":15,"sd":5,"stock":7,"pk":6,"last":28,"ev":0.2},{"n":"Бананы","g":"Скоропорт с заменой","u":"кг","avg":1.3,"sd":0.4,"stock":0.5,"pk":1,"last":3,"ev":0},{"n":"Сироп ванильный","g":"Сухое и расходники","u":"бут","avg":0.4,"sd":0.2,"stock":2.5,"pk":1,"last":1,"ev":0},{"n":"Стаканы 350 мл","g":"Сухое и расходники","u":"шт","avg":152,"sd":30,"stock":190,"pk":50,"last":218,"ev":0},{"n":"Крышки 80 мм","g":"Сухое и расходники","u":"шт","avg":210,"sd":35,"stock":436,"pk":100,"last":300,"ev":0}],"ev":null},"2026-12-14":{"food":[{"n":"Сэндвич с курицей","s":[20,15,23,18],"st":[null,null,null,15],"an":null,"ash":null,"stock":6,"exp":0,"inc":20,"bef":18,"last":22,"lead":48,"pr":320,"co":110,"su":0.4,"wo":0.5,"pk":1,"ev":0},{"n":"Сэндвич ветчина и сыр","s":[15,15,14,12],"st":[null,null,15,15],"an":null,"ash":null,"stock":2,"exp":1,"inc":14,"bef":14,"last":20,"lead":48,"pr":290,"co":95,"su":0.4,"wo":0.5,"pk":1,"ev":0},{"n":"Круассан с лососем","s":[7,11,7,8],"st":[null,null,13,null],"an":null,"ash":null,"stock":2,"exp":1,"inc":9,"bef":10,"last":13,"lead":48,"pr":390,"co":160,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Боул с киноа","s":[6,5,7,7],"st":[null,null,13,null],"an":null,"ash":null,"stock":1,"exp":0,"inc":7,"bef":7,"last":9,"lead":48,"pr":420,"co":150,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Сырники","s":[11,12,9,14],"st":[15,13,16,null],"an":null,"ash":null,"stock":3,"exp":3,"inc":11,"bef":12,"last":18,"lead":48,"pr":260,"co":70,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Чиабатта с моцареллой (новинка)","s":[null,null,null,null],"st":[null,null,null,null],"an":"Сэндвич ветчина и сыр","ash":0.6,"stock":0,"exp":0,"inc":7,"bef":8,"last":7,"lead":48,"pr":310,"co":105,"su":0.5,"wo":0.5,"pk":1,"ev":0},{"n":"Чизкейк","s":[5,5,4,7],"st":[13,13,null,13],"an":null,"ash":null,"stock":7,"exp":0,"inc":7,"bef":5,"last":8,"lead":48,"pr":280,"co":90,"su":0.5,"wo":0.3,"pk":1,"ev":0},{"n":"Тирамису","s":[3,4,3,4],"st":[null,null,14,13],"an":null,"ash":null,"stock":4,"exp":4,"inc":4,"bef":3,"last":5,"lead":48,"pr":300,"co":95,"su":0.5,"wo":0.3,"pk":1,"ev":0}],"bases":[{"n":"Основа манго-маракуйя","dr":[["Лимонад манго-маракуйя",32,60]],"stock":2.0,"exp":0.0,"inc":2.1,"bef":2.22,"last":3,"lead":48,"pr":4200,"co":450,"su":0.3,"wo":0.3,"pk":1,"ev":0},{"n":"Основа клубника-базилик","dr":[["Лимонад клубника-базилик",23,60]],"stock":0.7,"exp":0.3,"inc":1.3,"bef":1.21,"last":2,"lead":48,"pr":4000,"co":420,"su":0.3,"wo":0.3,"pk":1,"ev":0},{"n":"Сироп ваниль домашний","dr":[["Айс-латте ваниль",68,20],["Капучино ваниль",24,15]],"stock":1.2,"exp":0.0,"inc":1.5,"bef":1.64,"last":3,"lead":72,"pr":9000,"co":300,"su":0.2,"wo":0.3,"pk":1,"ev":0},{"n":"Соус карамель-соль","dr":[["Раф карамель-соль (новинка)",30,25]],"stock":0.0,"exp":0.0,"inc":0.7,"bef":0.82,"last":null,"lead":72,"pr":8000,"co":500,"su":0.3,"wo":0.3,"pk":0.5,"ev":0},{"n":"Колд брю концентрат","dr":[["Колд брю",26,120]],"stock":1.4,"exp":0.2,"inc":3.2,"bef":3.19,"last":4,"lead":48,"pr":2500,"co":350,"su":0.2,"wo":0.5,"pk":1,"ev":0}],"ewl":[{"n":"Молоко 3,2%","g":"Кофе и молоко","u":"л","avg":45,"sd":6,"stock":66,"pk":12,"last":87,"ev":0},{"n":"Молоко овсяное","g":"Кофе и молоко","u":"л","avg":7.9,"sd":2,"stock":14.4,"pk":6,"last":18,"ev":0},{"n":"Кофе в зёрнах","g":"Кофе и молоко","u":"кг","avg":2.8,"sd":0.5,"stock":2.6,"pk":1,"last":8,"ev":0},{"n":"Сливки 33%","g":"Скоропорт с заменой","u":"л","avg":2.1,"sd":0.8,"stock":1.4,"pk":1,"last":6,"ev":0},{"n":"Круассаны","g":"Скоропорт с заменой","u":"шт","avg":26,"sd":6,"stock":4,"pk":12,"last":63,"ev":0},{"n":"Сэндвичи","g":"Скоропорт с заменой","u":"шт","avg":16,"sd":5,"stock":5,"pk":6,"last":31,"ev":0.2},{"n":"Бананы","g":"Скоропорт с заменой","u":"кг","avg":1.3,"sd":0.4,"stock":0.6,"pk":1,"last":3,"ev":0},{"n":"Сироп ванильный","g":"Сухое и расходники","u":"бут","avg":0.4,"sd":0.2,"stock":2.6,"pk":1,"last":1,"ev":0},{"n":"Стаканы 350 мл","g":"Сухое и расходники","u":"шт","avg":159,"sd":30,"stock":284,"pk":50,"last":204,"ev":0},{"n":"Крышки 80 мм","g":"Сухое и расходники","u":"шт","avg":213,"sd":35,"stock":598,"pk":100,"last":304,"ev":0}],"ev":null},"2026-12-15":{"food":[{"n":"Сэндвич с курицей","s":[19,17,20,18],"st":[15,null,13,15],"an":null,"ash":null,"stock":6,"exp":1,"inc":20,"bef":21,"last":19,"lead":48,"pr":320,"co":110,"su":0.4,"wo":0.5,"pk":1,"ev":0},{"n":"Сэндвич ветчина и сыр","s":[15,13,17,12],"st":[null,null,13,null],"an":null,"ash":null,"stock":3,"exp":2,"inc":14,"bef":16,"last":21,"lead":48,"pr":290,"co":95,"su":0.4,"wo":0.5,"pk":1,"ev":0},{"n":"Круассан с лососем","s":[8,12,8,10],"st":[null,13,13,null],"an":null,"ash":null,"stock":2,"exp":1,"inc":10,"bef":11,"last":13,"lead":48,"pr":390,"co":160,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Боул с киноа","s":[7,5,10,8],"st":[null,15,null,15],"an":null,"ash":null,"stock":1,"exp":1,"inc":8,"bef":8,"last":10,"lead":48,"pr":420,"co":150,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Сырники","s":[10,12,10,15],"st":[13,null,16,null],"an":null,"ash":null,"stock":6,"exp":1,"inc":12,"bef":12,"last":17,"lead":48,"pr":260,"co":70,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Чиабатта с моцареллой (новинка)","s":[null,null,null,null],"st":[null,null,null,null],"an":"Сэндвич ветчина и сыр","ash":0.6,"stock":0,"exp":0,"inc":8,"bef":8,"last":11,"lead":48,"pr":310,"co":105,"su":0.5,"wo":0.5,"pk":1,"ev":0},{"n":"Чизкейк","s":[6,7,5,8],"st":[null,null,15,15],"an":null,"ash":null,"stock":11,"exp":1,"inc":6,"bef":6,"last":9,"lead":48,"pr":280,"co":90,"su":0.5,"wo":0.3,"pk":1,"ev":0},{"n":"Тирамису","s":[4,4,3,5],"st":[null,13,null,null],"an":null,"ash":null,"stock":5,"exp":1,"inc":4,"bef":4,"last":6,"lead":48,"pr":300,"co":95,"su":0.5,"wo":0.3,"pk":1,"ev":0}],"bases":[{"n":"Основа манго-маракуйя","dr":[["Лимонад манго-маракуйя",37,60]],"stock":2.1,"exp":0.0,"inc":2.3,"bef":2.15,"last":3,"lead":48,"pr":4200,"co":450,"su":0.3,"wo":0.3,"pk":1,"ev":0},{"n":"Основа клубника-базилик","dr":[["Лимонад клубника-базилик",24,60]],"stock":1.4,"exp":0.3,"inc":1.5,"bef":1.37,"last":2,"lead":48,"pr":4000,"co":420,"su":0.3,"wo":0.3,"pk":1,"ev":0},{"n":"Сироп ваниль домашний","dr":[["Айс-латте ваниль",66,20],["Капучино ваниль",26,15]],"stock":0.6,"exp":0.0,"inc":1.7,"bef":1.67,"last":3,"lead":72,"pr":9000,"co":300,"su":0.2,"wo":0.3,"pk":1,"ev":0},{"n":"Соус карамель-соль","dr":[["Раф карамель-соль (новинка)",32,25]],"stock":0.0,"exp":0.0,"inc":0.9,"bef":0.76,"last":null,"lead":72,"pr":8000,"co":500,"su":0.3,"wo":0.3,"pk":0.5,"ev":0},{"n":"Колд брю концентрат","dr":[["Колд брю",30,120]],"stock":1.2,"exp":0.0,"inc":3.7,"bef":3.49,"last":5,"lead":48,"pr":2500,"co":350,"su":0.2,"wo":0.5,"pk":1,"ev":0}],"ewl":[],"ev":null},"2026-12-16":{"food":[{"n":"Сэндвич с курицей","s":[20,18,22,22],"st":[13,null,null,null],"an":null,"ash":null,"stock":8,"exp":2,"inc":20,"bef":22,"last":24,"lead":48,"pr":320,"co":110,"su":0.4,"wo":0.5,"pk":1,"ev":0},{"n":"Сэндвич ветчина и сыр","s":[17,16,18,13],"st":[15,null,15,null],"an":null,"ash":null,"stock":2,"exp":1,"inc":16,"bef":15,"last":15,"lead":48,"pr":290,"co":95,"su":0.4,"wo":0.5,"pk":1,"ev":0},{"n":"Круассан с лососем","s":[10,11,8,11],"st":[null,null,13,null],"an":null,"ash":null,"stock":2,"exp":2,"inc":11,"bef":10,"last":15,"lead":48,"pr":390,"co":160,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Боул с киноа","s":[7,6,9,9],"st":[15,null,null,13],"an":null,"ash":null,"stock":1,"exp":1,"inc":8,"bef":8,"last":8,"lead":48,"pr":420,"co":150,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Сырники","s":[11,14,10,14],"st":[null,15,null,null],"an":null,"ash":null,"stock":6,"exp":4,"inc":14,"bef":14,"last":15,"lead":48,"pr":260,"co":70,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Чиабатта с моцареллой (новинка)","s":[null,null,null,null],"st":[null,null,null,null],"an":"Сэндвич ветчина и сыр","ash":0.6,"stock":0,"exp":0,"inc":8,"bef":9,"last":11,"lead":48,"pr":310,"co":105,"su":0.5,"wo":0.5,"pk":1,"ev":0},{"n":"Чизкейк","s":[5,6,5,8],"st":[null,13,15,null],"an":null,"ash":null,"stock":5,"exp":1,"inc":6,"bef":6,"last":7,"lead":48,"pr":280,"co":90,"su":0.5,"wo":0.3,"pk":1,"ev":0},{"n":"Тирамису","s":[4,5,3,5],"st":[null,null,null,13],"an":null,"ash":null,"stock":5,"exp":3,"inc":4,"bef":4,"last":7,"lead":48,"pr":300,"co":95,"su":0.5,"wo":0.3,"pk":1,"ev":0}],"bases":[{"n":"Основа манго-маракуйя","dr":[["Лимонад манго-маракуйя",38,60]],"stock":2.1,"exp":0.0,"inc":2.3,"bef":2.21,"last":2,"lead":48,"pr":4200,"co":450,"su":0.3,"wo":0.3,"pk":1,"ev":0},{"n":"Основа клубника-базилик","dr":[["Лимонад клубника-базилик",24,60]],"stock":0.8,"exp":0.3,"inc":1.5,"bef":1.61,"last":2,"lead":48,"pr":4000,"co":420,"su":0.3,"wo":0.3,"pk":1,"ev":0},{"n":"Сироп ваниль домашний","dr":[["Айс-латте ваниль",72,20],["Капучино ваниль",27,15]],"stock":1.1,"exp":0.0,"inc":1.8,"bef":1.68,"last":3,"lead":72,"pr":9000,"co":300,"su":0.2,"wo":0.3,"pk":1,"ev":0},{"n":"Соус карамель-соль","dr":[["Раф карамель-соль (новинка)",37,25]],"stock":0.0,"exp":0.0,"inc":0.9,"bef":0.84,"last":null,"lead":72,"pr":8000,"co":500,"su":0.3,"wo":0.3,"pk":0.5,"ev":0},{"n":"Колд брю концентрат","dr":[["Колд брю",27,120]],"stock":1.8,"exp":1.0,"inc":3.3,"bef":3.6,"last":4,"lead":48,"pr":2500,"co":350,"su":0.2,"wo":0.5,"pk":1,"ev":0}],"ewl":[{"n":"Молоко 3,2%","g":"Кофе и молоко","u":"л","avg":51,"sd":6,"stock":29,"pk":12,"last":106,"ev":0},{"n":"Молоко овсяное","g":"Кофе и молоко","u":"л","avg":9.2,"sd":2,"stock":9.2,"pk":6,"last":29,"ev":0},{"n":"Кофе в зёрнах","g":"Кофе и молоко","u":"кг","avg":3.2,"sd":0.5,"stock":5.3,"pk":1,"last":8,"ev":0},{"n":"Сливки 33%","g":"Скоропорт с заменой","u":"л","avg":2.5,"sd":0.8,"stock":1.5,"pk":1,"last":6,"ev":0},{"n":"Круассаны","g":"Скоропорт с заменой","u":"шт","avg":27,"sd":6,"stock":10,"pk":12,"last":65,"ev":0},{"n":"Сэндвичи","g":"Скоропорт с заменой","u":"шт","avg":17,"sd":5,"stock":8,"pk":6,"last":41,"ev":0.2},{"n":"Бананы","g":"Скоропорт с заменой","u":"кг","avg":1.5,"sd":0.4,"stock":0.4,"pk":1,"last":4,"ev":0},{"n":"Сироп ванильный","g":"Сухое и расходники","u":"бут","avg":0.4,"sd":0.2,"stock":1.2,"pk":1,"last":1,"ev":0},{"n":"Стаканы 350 мл","g":"Сухое и расходники","u":"шт","avg":185,"sd":30,"stock":453,"pk":50,"last":201,"ev":0},{"n":"Крышки 80 мм","g":"Сухое и расходники","u":"шт","avg":220,"sd":35,"stock":392,"pk":100,"last":312,"ev":0}],"ev":null},"2026-12-17":{"food":[{"n":"Сэндвич с курицей","s":[25,20,27,20],"st":[null,15,15,13],"an":null,"ash":null,"stock":7,"exp":2,"inc":21,"bef":21,"last":27,"lead":48,"pr":320,"co":110,"su":0.4,"wo":0.5,"pk":1,"ev":0},{"n":"Сэндвич ветчина и сыр","s":[17,16,19,14],"st":[15,null,null,null],"an":null,"ash":null,"stock":3,"exp":3,"inc":17,"bef":18,"last":26,"lead":48,"pr":290,"co":95,"su":0.4,"wo":0.5,"pk":1,"ev":0},{"n":"Круассан с лососем","s":[9,13,9,10],"st":[null,null,null,15],"an":null,"ash":null,"stock":2,"exp":1,"inc":12,"bef":11,"last":15,"lead":48,"pr":390,"co":160,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Боул с киноа","s":[8,6,11,9],"st":[null,13,15,null],"an":null,"ash":null,"stock":1,"exp":0,"inc":9,"bef":8,"last":9,"lead":48,"pr":420,"co":150,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Сырники","s":[12,13,11,16],"st":[null,null,16,13],"an":null,"ash":null,"stock":4,"exp":4,"inc":13,"bef":14,"last":22,"lead":48,"pr":260,"co":70,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Чиабатта с моцареллой (новинка)","s":[null,null,null,null],"st":[null,null,null,null],"an":"Сэндвич ветчина и сыр","ash":0.6,"stock":0,"exp":0,"inc":8,"bef":10,"last":12,"lead":48,"pr":310,"co":105,"su":0.5,"wo":0.5,"pk":1,"ev":0},{"n":"Чизкейк","s":[6,7,5,9],"st":[13,null,15,null],"an":null,"ash":null,"stock":10,"exp":1,"inc":7,"bef":6,"last":10,"lead":48,"pr":280,"co":90,"su":0.5,"wo":0.3,"pk":1,"ev":0},{"n":"Тирамису","s":[4,5,3,5],"st":[13,null,14,null],"an":null,"ash":null,"stock":7,"exp":6,"inc":4,"bef":5,"last":7,"lead":48,"pr":300,"co":95,"su":0.5,"wo":0.3,"pk":1,"ev":0}],"bases":[{"n":"Основа манго-маракуйя","dr":[["Лимонад манго-маракуйя",45,60]],"stock":1.2,"exp":0.0,"inc":2.4,"bef":2.58,"last":3,"lead":48,"pr":4200,"co":450,"su":0.3,"wo":0.3,"pk":1,"ev":0},{"n":"Основа клубника-базилик","dr":[["Лимонад клубника-базилик",27,60]],"stock":1.4,"exp":0.2,"inc":1.5,"bef":1.55,"last":3,"lead":48,"pr":4000,"co":420,"su":0.3,"wo":0.3,"pk":1,"ev":0},{"n":"Сироп ваниль домашний","dr":[["Айс-латте ваниль",78,20],["Капучино ваниль",33,15]],"stock":0.9,"exp":0.0,"inc":1.9,"bef":2.09,"last":4,"lead":72,"pr":9000,"co":300,"su":0.2,"wo":0.3,"pk":1,"ev":0},{"n":"Соус карамель-соль","dr":[["Раф карамель-соль (новинка)",34,25]],"stock":0.0,"exp":0.0,"inc":1.0,"bef":0.97,"last":null,"lead":72,"pr":8000,"co":500,"su":0.3,"wo":0.3,"pk":0.5,"ev":0},{"n":"Колд брю концентрат","dr":[["Колд брю",35,120]],"stock":2.1,"exp":0.7,"inc":4.1,"bef":3.79,"last":5,"lead":48,"pr":2500,"co":350,"su":0.2,"wo":0.5,"pk":1,"ev":0}],"ewl":[],"ev":[0.15,"Корпоратив в бизнес-центре (календарь событий)"]},"2026-12-18":{"food":[{"n":"Сэндвич с курицей","s":[19,16,22,19],"st":[13,null,null,null],"an":null,"ash":null,"stock":4,"exp":4,"inc":20,"bef":19,"last":23,"lead":48,"pr":320,"co":110,"su":0.4,"wo":0.5,"pk":1,"ev":0},{"n":"Сэндвич ветчина и сыр","s":[15,13,17,13],"st":[null,null,null,null],"an":null,"ash":null,"stock":2,"exp":1,"inc":14,"bef":15,"last":17,"lead":48,"pr":290,"co":95,"su":0.4,"wo":0.5,"pk":1,"ev":0},{"n":"Круассан с лососем","s":[8,10,6,10],"st":[null,15,13,15],"an":null,"ash":null,"stock":2,"exp":1,"inc":10,"bef":9,"last":15,"lead":48,"pr":390,"co":160,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Боул с киноа","s":[7,6,8,8],"st":[null,15,13,15],"an":null,"ash":null,"stock":1,"exp":0,"inc":7,"bef":8,"last":10,"lead":48,"pr":420,"co":150,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Сырники","s":[10,12,10,12],"st":[null,15,16,15],"an":null,"ash":null,"stock":4,"exp":1,"inc":13,"bef":12,"last":18,"lead":48,"pr":260,"co":70,"su":0.3,"wo":1,"pk":1,"ev":0},{"n":"Чиабатта с моцареллой (новинка)","s":[null,null,null,null],"st":[null,null,null,null],"an":"Сэндвич ветчина и сыр","ash":0.6,"stock":0,"exp":0,"inc":7,"bef":9,"last":10,"lead":48,"pr":310,"co":105,"su":0.5,"wo":0.5,"pk":1,"ev":0},{"n":"Чизкейк","s":[6,6,5,8],"st":[15,13,null,13],"an":null,"ash":null,"stock":8,"exp":1,"inc":6,"bef":6,"last":6,"lead":48,"pr":280,"co":90,"su":0.5,"wo":0.3,"pk":1,"ev":0},{"n":"Тирамису","s":[3,4,3,5],"st":[null,null,14,null],"an":null,"ash":null,"stock":5,"exp":3,"inc":3,"bef":3,"last":6,"lead":48,"pr":300,"co":95,"su":0.5,"wo":0.3,"pk":1,"ev":0}],"bases":[{"n":"Основа манго-маракуйя","dr":[["Лимонад манго-маракуйя",36,60]],"stock":1.0,"exp":0.0,"inc":2.1,"bef":2.36,"last":3,"lead":48,"pr":4200,"co":450,"su":0.3,"wo":0.3,"pk":1,"ev":0},{"n":"Основа клубника-базилик","dr":[["Лимонад клубника-базилик",23,60]],"stock":0.5,"exp":0.4,"inc":1.3,"bef":1.26,"last":2,"lead":48,"pr":4000,"co":420,"su":0.3,"wo":0.3,"pk":1,"ev":0},{"n":"Сироп ваниль домашний","dr":[["Айс-латте ваниль",69,20],["Капучино ваниль",27,15]],"stock":0.5,"exp":0.0,"inc":1.6,"bef":1.71,"last":3,"lead":72,"pr":9000,"co":300,"su":0.2,"wo":0.3,"pk":1,"ev":0},{"n":"Соус карамель-соль","dr":[["Раф карамель-соль (новинка)",32,25]],"stock":0.0,"exp":0.0,"inc":0.8,"bef":0.8,"last":null,"lead":72,"pr":8000,"co":500,"su":0.3,"wo":0.3,"pk":0.5,"ev":0},{"n":"Колд брю концентрат","dr":[["Колд брю",30,120]],"stock":2.8,"exp":0.6,"inc":3.1,"bef":3.51,"last":4,"lead":48,"pr":2500,"co":350,"su":0.2,"wo":0.5,"pk":1,"ev":0}],"ewl":[{"n":"Молоко 3,2%","g":"Кофе и молоко","u":"л","avg":46,"sd":6,"stock":74,"pk":12,"last":122,"ev":0},{"n":"Молоко овсяное","g":"Кофе и молоко","u":"л","avg":7.9,"sd":2,"stock":13.8,"pk":6,"last":21,"ev":0},{"n":"Кофе в зёрнах","g":"Кофе и молоко","u":"кг","avg":2.9,"sd":0.5,"stock":3.8,"pk":1,"last":8,"ev":0},{"n":"Сливки 33%","g":"Скоропорт с заменой","u":"л","avg":2.4,"sd":0.8,"stock":2.0,"pk":1,"last":5,"ev":0},{"n":"Круассаны","g":"Скоропорт с заменой","u":"шт","avg":26,"sd":6,"stock":10,"pk":12,"last":69,"ev":0},{"n":"Сэндвичи","g":"Скоропорт с заменой","u":"шт","avg":17,"sd":5,"stock":5,"pk":6,"last":34,"ev":0.2},{"n":"Бананы","g":"Скоропорт с заменой","u":"кг","avg":1.4,"sd":0.4,"stock":0.9,"pk":1,"last":4,"ev":0},{"n":"Сироп ванильный","g":"Сухое и расходники","u":"бут","avg":0.4,"sd":0.2,"stock":2.1,"pk":1,"last":1,"ev":0},{"n":"Стаканы 350 мл","g":"Сухое и расходники","u":"шт","avg":164,"sd":30,"stock":240,"pk":50,"last":211,"ev":0},{"n":"Крышки 80 мм","g":"Сухое и расходники","u":"шт","avg":205,"sd":35,"stock":662,"pk":100,"last":284,"ev":0}],"ev":null}},"rev":[["Сэндвич с курицей","день",-6,"шт",-840,"Не внесён приход","найти накладную поставки и внести приход","высокая","после поставки 05.12 9:00","БЭ"],["Круассан","день",-3,"шт",-225,"Не проведено списание","брак, срок, стоп: провести списание с причиной","средняя","смена 05.12, после стопа из-за брака","БЭ"],["Сырники","день",2,"шт",180,"Ошибка подсчёта","пересчитать позицию сегодня вечером","средняя","вчера −2, сегодня +2","БЭ"],["Круассан с лососем","день",-2,"шт",-320,"Пересорт с «Круассан с ветчиной»","сверить приход и продажи двух позиций","высокая","с поставки 04.12","БЭ"],["Круассан с ветчиной","день",2,"шт",300,"Пересорт с «Круассан с лососем»","сверить приход и продажи двух позиций","высокая","с поставки 04.12","БЭ"],["Молоко 3,2%","неделя",-9,"л",-855,"Переделки без списания","переделки по жалобам гостей: провести списание","средняя","рост с 02.12, по вечерам","БЭ"],["Молоко овсяное","неделя",-4,"л",-1040,"Изменилась техкарта","проверить настройку расхода и ревизии под новую техкарту латте","средняя","с 04.12, после новой техкарты латте","ЛК"],["Кофе в зёрнах","неделя",-0.6,"кг",-1320,"Расход выше техкарты","проверить дозировку на смене, калибровку, обучение","средняя","равномерно всю неделю","ЛК"],["Матча","месяц",-0.05,"кг",-450,"Общая проблема сети","похоже на техкарту или единицы: передать в УК","средняя","весь месяц, в сети так же","ЛК"],["Сироп ванильный","месяц",-0.4,"бут",-260,"Причина неизвестна","пересчитать; если повторится, разбор с ЛК","низкая","не видно","БЭ"]],"ev":[["Поставка мануфактуры по заказу от 04.12","05.12 9:00","приход в Dodo IS","нет 12 ч, порог 2 ч","open","Поставка была в 9:00, прихода нет. Внеси приход или отметь недовоз"],["Поставка EWL по заказу от 03.12","05.12 11:00","приход в Dodo IS","внесено в 11:40","ok",""],["Стоп по круассанам из-за брака","05.12 12:10","списание брака и претензия","нет 8,8 ч, порог 4 ч","open","Стоп из-за брака в 12:10. Проведи списание и отправь претензию по шаблону"],["Переделка напитка по жалобе гостя","05.12 13:05","списание переделки","7,9 ч из 8","wait",""],["Истекает срок у партии сэндвичей","05.12 20:00","списание по сроку до закрытия","нет 1 ч, порог 0,5 ч","open","У 3 сэндвичей сегодня истёк срок. Спиши до закрытия"],["Изменилась техкарта латте","04.12 10:00","настройка расхода и ревизии","внесено 04.12 15:00","ok",""],["Ежедневная ревизия еды","05.12 20:30","ревизия в Dodo IS","0,5 ч из 1","wait",""]],"log":[["2026-11-30","Сэндвич с курицей",22,26,"Праздник или событие рядом",23,3,false],["2026-11-30","Сырники",13,18,"",13,5,false],["2026-12-01","Круассан с лососем",11,9,"Остаток посчитан неверно",9,0,true],["2026-12-01","Боул с киноа",8,8,"",8,0,false]]}</script>
+<script>
+{
+const P=JSON.parse(document.getElementById('payload').textContent);
+const SH={8:.03,9:.18,10:.32,11:.42,12:.52,13:.66,14:.76,15:.82,16:.87,17:.92,18:.96,19:.99};
+const CHECKS=[["prih","Приходы внесены","все поставки, недовоз и брак отмечены"],["spis","Списания проведены","брак, срок годности, переделки"],["rev","Ревизия проведена вчера вечером","БЭ внёс её в Dodo IS"],["sver","Ревизия сверена мной утром","расхождения разобраны"]];
+const REASONS=["Ждём больше или меньше гостей: событие, погода, акция","Меню: запуск, вывод или замена позиции","Поставка: недовоз или брак в прошлый раз","Хранение: мало места или короткий срок"];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const WD=['вс','пн','вт','ср','чт','пт','сб'],WACC=['в прошлое воскресенье','в прошлый понедельник','в прошлый вторник','в прошлую среду','в прошлый четверг','в прошлую пятницу','в прошлую субботу'];
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const fd=d=>WD[d.getDay()]+' '+d.getDate()+'.'+String(d.getMonth()+1).padStart(2,'0');
+const pl=n=>{const a=n%10,b=n%100;return a===1&&b!==11?'позиция':a>=2&&a<=4&&(b<12||b>14)?'позиции':'позиций'};
+const nf=(x,dg)=>x==null?'нет':Number(x).toLocaleString('ru-RU',{maximumFractionDigits:dg??1});
+function back(d,n){const x=new Date(d);x.setDate(x.getDate()-n);while(x.getDay()===0||x.getDay()===6)x.setDate(x.getDate()-1);return x}
+function ninv(p){const a=[-39.6968302866538,220.946098424521,-275.928510446969,138.357751867269,-30.6647980661472,2.50662827745924],b=[-54.4760987982241,161.585836858041,-155.698979859887,66.8013118877197,-13.2806815528857],c=[-.00778489400243029,-.322396458041136,-2.40075827716184,-2.54973253934373,4.37466414146497,2.93816398269878],d=[.00778469570904146,.32246712907004,2.445134137143,3.75440866190742];let q,r;if(p<.02425){q=Math.sqrt(-2*Math.log(p));return(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}if(p>1-.02425){q=Math.sqrt(-2*Math.log(1-p));return-(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}q=p-.5;r=q*q;return(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1)}
+const r1=x=>Math.round(x*10)/10;
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const sd=a=>{const m=mean(a);return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1))};
+
+function calc(key){
+ const D=P.days[key],ev=D.ev?D.ev[0]:0,out=[],fc={},wd=pd(key).getDay();
+ for(const it of D.food){if(it.an)continue;const corr=[],parts=[];it.s.forEach((s,i)=>{if(s==null)return;const st=it.st[i];const v=st?s/SH[st]:s;corr.push(v);parts.push(st?nf(v,0)+' (продали '+s+' до стопа в '+st+':00)':String(s))});fc[it.n]={m:mean(corr),sd:corr.length>=2?sd(corr):mean(corr)*.3,parts}}
+ const one=(it,m,sdv,how,unit)=>{const Dd=m*(1+ev+it.ev);const E=Math.max(0,it.stock+it.inc-it.bef-Math.max(0,it.exp-it.bef));const mg=(it.pr-it.co)*(1-it.su);const Y=ninv(Math.min(.98,Math.max(.02,mg/(mg+it.co*it.wo))));const F=r1(Y*sdv);
+  return{n:it.n,unit,fc:Dd,E,F,last:it.last,pk:it.pk,exp:Math.max(0,it.exp-it.bef),how,wd,inc:it.inc,bef:it.bef,stock:it.stock}};
+ for(const it of D.food){let m,s,how;if(it.an){m=fc[it.an].m*it.ash;s=m*.3;how='Новинка: '+Math.round(it.ash*100)+'% от прогноза "'+it.an+'".'}else{({m,sd:s}=fc[it.n]);how='Спрос в 4 таких же дня: '+fc[it.n].parts.join(', ')+'.'}if(ev)how+=' Календарь: +'+Math.round(ev*100)+'%.';out.push(one(it,m,s,how,'шт'))}
+ for(const it of D.bases){const need=it.dr.reduce((s,a)=>s+a[1]*a[2],0)/1000;out.push(one(it,need,need*.15,'От прогноза напитков: '+it.dr.map(a=>a[1]+' "'+a[0]+'" по '+a[2]+' мл').join(', ')+'.'+(ev?' Календарь: +'+Math.round(ev*100)+'%.':''),'л'))}
+ return out}
+const formula=(x,E)=>Math.max(0,Math.round((x.fc+x.F-E)/x.pk)*x.pk);
+
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem('pilot2:'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('pilot2:'+k,JSON.stringify(v))}catch(e){}}};
+const keys=Object.keys(P.days);const today=new Date();today.setHours(0,0,0,0);
+let dkey=keys.find(k=>back(pd(k),2)>=today)||keys[1];
+const edits=LS.get('edits',{}),checks=LS.get('checks',{});
+let items=[],db=null,user=null,sent={},openStep=null,openItem=null,filter='all';
+const save=()=>{LS.set('edits',edits);LS.set('checks',checks)};
+const ek=n=>dkey+'|'+n;
+function state(x){const e=edits[ek(x.n)]||{};const E=e.stock!=null?e.stock:x.E;const G=formula(x,E);const v=e.v!=null&&e.v!==G?e.v:G;const qch=v!==G;
+ return{e,E,fixE:e.stock!=null&&e.stock!==x.E,G0:formula(x,x.E),G,v,qch,need:qch&&!e.r}}
+const ckDone=()=>CHECKS.every(c=>checks[dkey]?.[c[0]]);
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2400)}
+
+$('loaded').textContent='Выгрузки Dodo IS загружены '+fd(today)+' в 06:00. На пилоте видна только твоя кофейня.';
+
+function itemHtml(x){const s=state(x),op=openItem===x.n;
+ let fl='Ок',fc='';
+ if(s.need){fl='Выбери причину изменения';fc='b'}else if(s.qch){fl=s.e.r.split(':')[0];fc='a'}else if(s.fixE){fl='Остаток поправлен: было '+nf(x.E);fc='a'}else if(x.exp>0){fl='Завтра спишется '+nf(x.exp)+' '+x.unit+': выставить вперёд';fc='w'}else if(x.last&&Math.abs(s.G/x.last-1)>.2){fl=(s.G<x.last?'Меньше':'Больше')+', чем '+WACC[x.wd]+' ('+nf(x.last)+')';fc='w'}
+ const step=x.unit==='шт'?1:.1;
+ return'<div class="it'+(op?' open':'')+(s.qch||s.fixE?' chg':'')+'"><button data-it="'+esc(x.n)+'" aria-expanded="'+op+'"><div><div class="nm">'+esc(x.n)+'</div><div class="fl '+fc+'">'+esc(fl)+'</div></div><div class="qty"><b>'+nf(s.v)+'</b><small>'+x.unit+'</small>'+(s.qch?'<s>формула '+nf(s.G)+'</s>':'')+'</div></button>'+
+ '<div class="det"><div>'+
+  '<div class="nums"><div><b>'+nf(x.fc)+'</b>прогноз</div><label class="ed'+(s.fixE?' fix':'')+'"><input type="number" inputmode="decimal" min="0" step="'+step+'" value="'+nf(s.E,2).replace(/\s/g,'').replace(',','.')+'" data-stock="'+esc(x.n)+'" aria-label="Годный остаток, '+esc(x.n)+'">годный остаток'+(s.fixE?', было '+nf(x.E):', можно поправить')+'</label><div><b>'+nf(x.F)+'</b>запас</div><div><b>'+nf(x.last)+'</b>прошлый раз</div></div>'+
+  '<p class="ex">'+esc(x.how)+' Годный остаток к поставке: '+nf(x.stock)+' сейчас + '+nf(x.inc)+' едет – '+nf(x.bef)+' продадим'+(x.exp>0?' – '+nf(x.exp)+' истечёт':'')+'. Если на полке другое число, поправь его: заказ пересчитается.</p>'+
+  '<div class="stp"><button class="pm" data-pm="-1" data-n="'+esc(x.n)+'" aria-label="Меньше">–</button><output>'+nf(s.v)+'</output><button class="pm" data-pm="1" data-n="'+esc(x.n)+'" aria-label="Больше">+</button>'+(s.qch?'<button class="rst" data-rs="'+esc(x.n)+'">вернуть '+nf(s.G)+'</button>':'')+'</div>'+
+  (s.qch?'<select class="sel'+(s.need?' need':'')+'" data-r="'+esc(x.n)+'" aria-label="Причина изменения"><option value="">Почему '+(s.v>s.G?'больше':'меньше')+', чем по формуле?</option>'+REASONS.map(r=>'<option'+(r===s.e.r?' selected':'')+'>'+esc(r)+'</option>').join('')+'</select>'+(s.need?'<p class="hint">Без причины заказ не отметить перенесённым</p>':''):'')+
+ '<div style="height:12px"></div></div></div></div>'}
+
+function render(){items=calc(dkey);const d=pd(dkey),dl=back(d,2);
+ $('dates').innerHTML=keys.map(k=>{const x=pd(k);return'<button class="dp'+(back(x,2)<today?' past':'')+'" data-d="'+k+'" aria-pressed="'+(k===dkey)+'"><b>'+x.getDate()+'</b><span>'+WD[x.getDay()]+'</span></button>'}).join('');
+ $('dl').textContent='Поставка '+fd(d)+', заказ до '+fd(dl)+' 19:30';
+ const dd=new Date(dl);dd.setHours(19,30,0,0);const ms=dd-new Date(),lf=$('left');lf.classList.toggle('late',ms<0);lf.textContent=ms<0?'Срок прошёл':ms<864e5?'Осталось '+Math.floor(ms/36e5)+' ч '+Math.floor(ms%36e5/6e4)+' мин':'Через '+Math.ceil(ms/864e5)+' дн.';
+ const st=items.map(state),n=st.filter(s=>s.v>0).length,ch=st.filter(s=>s.qch||s.fixE).length,need=st.filter(s=>s.need).length;
+ $('cnt').textContent=n;$('cntl').textContent=pl(n)+' к заказу';
+ const done=CHECKS.filter(c=>checks[dkey]?.[c[0]]).length;
+ $('ck').innerHTML=CHECKS.map(c=>'<label><input type="checkbox" data-ck="'+c[0]+'"'+(checks[dkey]?.[c[0]]?' checked':'')+'><span><b>'+c[1]+'</b><span>'+c[2]+'</span></span></label>').join('');
+ $('s-uchet').classList.toggle('done',done===4);$('n-uchet').textContent=done===4?'✓':'1';
+ const su=$('st-uchet');su.textContent=done===4?'Всё отмечено':'Отмечено '+done+' из 4';su.className='st'+(done===4?'':' w');
+ const sm=$('st-man');sm.textContent=n+' '+pl(n)+(ch?' · изменено '+ch:'')+(need?' · без причины '+need:'')+(sent[dkey]?' · перенесён '+sent[dkey]:'');sm.className='st'+(need?' b':'');
+ $('s-man').classList.toggle('done',!!sent[dkey]);
+ const list=items.filter((x,i)=>filter==='all'||(filter==='chg'&&(st[i].qch||st[i].fixE)));
+ $('man').innerHTML=(P.days[dkey].ev?'<p class="how" style="color:var(--warnink)">'+esc(P.days[dkey].ev[1])+': прогноз увеличен на '+Math.round(P.days[dkey].ev[0]*100)+'%.</p>':'')+'<p class="how">Нажми на позицию: там расчёт, годный остаток и правка количества.</p><div class="chips"><button class="chip" data-f="all" aria-pressed="'+(filter==='all')+'">Все '+items.length+'</button><button class="chip" data-f="chg" aria-pressed="'+(filter==='chg')+'">Изменено '+ch+'</button></div><div>'+(list.map(itemHtml).join('')||'<p class="empty">Изменений пока нет.</p>')+'</div>';
+ $('barinfo').innerHTML=sent[dkey]?'<b>Перенесён '+esc(sent[dkey])+'</b>изменений: '+ch:'<b>'+n+' '+pl(n)+' на '+fd(d)+'</b>'+(need?'<span style="color:var(--badink)">без причины: '+need+'</span>':done<4?'<span style="color:var(--badink)">учёт: '+done+' из 4</span>':'изменений: '+ch);
+ document.querySelectorAll('#lkmain .step').forEach(el=>{const on=el.id==='s-'+openStep;el.classList.toggle('open',on);el.querySelector('.hd').setAttribute('aria-expanded',on)})}
+
+// ---- БЭ: ежедневная ревизия
+const RV={1:[["fr","Проверь холодильники в бэке","посмотри, что осталось и до какого числа годно"],["mv","Перенеси еду и основы с предыдущей поставки на бар","и разложи всё по местам"],["wo","Подготовь к списанию сырьё и продукты по сроку годности","отложи отдельно всё, у чего истекает срок"],["s5","Разложи остальное по обычным местам хранения","по правилу 5S: у каждой позиции своё место"],["cnt","Посчитай остатки","всю еду, основы и пенки: всё уже на своих местах, считать быстро"]],
+ 2:[["sp","Проведи списания после закрытия","всё, что отложил по сроку годности"]],
+ 3:[["in","Внеси остатки в ежедневную ревизию в Dodo IS","то, что посчитал; если после подсчёта что-то продали, поправь число"]]};
+const RVALL=[].concat(RV[1],RV[2],RV[3]);
+const rkey=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+const rv=LS.get('rev',{}),rvSent=LS.get('revsent',{});
+let mode=LS.get('mode','lk'),openRv=null;
+const rvOn=k=>!!rv[rkey]?.[k];
+const grpDone=g=>RV[g].every(c=>rvOn(c[0]));
+function renderBE(){
+ $('bedl').textContent='Сегодня, '+fd(today);$('betm').textContent='подготовка с 20:00, закрытие 20:30';
+ $('beloaded').textContent='Ревизия на '+fd(today)+'. На пилоте видна только твоя кофейня.';
+ const steps=[1,2,3].filter(grpDone).length;$('becnt').textContent=steps+' из 3';
+ for(const g of [1,2,3]){const box=document.querySelector('.ck[data-grp="'+g+'"]');
+  box.innerHTML=RV[g].map(c=>'<label><input type="checkbox" data-rck="'+c[0]+'"'+(rvOn(c[0])?' checked':'')+'><span><b>'+c[1]+'</b><span>'+c[2]+'</span></span></label>').join('');
+  const d=RV[g].filter(c=>rvOn(c[0])).length,all=d===RV[g].length;
+  $('r-'+g).classList.toggle('done',all);$('rn-'+g).textContent=all?'✓':String(g);
+  const s=$('rs-'+g);s.textContent=all?'Готово':RV[g].length>1?'Отмечено '+d+' из '+RV[g].length:'Не отмечено';s.className='st'+(all?'':' w')}
+ const n=RVALL.filter(c=>rvOn(c[0])).length;$('revdone').textContent=rvSent[rkey]?'Внесена':'Ревизия внесена';
+ $('bebar').innerHTML=rvSent[rkey]?'<b>Ревизия внесена '+esc(rvSent[rkey])+'</b>лидер увидит её утром':'<b>Ревизия за '+fd(today)+'</b>'+(n<RVALL.length?'<span style="color:var(--badink)">отмечено '+n+' из '+RVALL.length+'</span>':'всё отмечено, остался разбор');
+ document.querySelectorAll('#bemain .step').forEach(el=>{const on=el.id==='r-'+openRv;el.classList.toggle('open',on);el.querySelector('.hd').setAttribute('aria-expanded',on)})}
+function openRvTo(id,scroll){openRv=id;renderBE();if(id&&scroll)setTimeout(()=>$('r-'+id).scrollIntoView({block:'start',behavior:smooth()}),40)}
+function setMode(m){mode=m;LS.set('mode',m);document.body.dataset.mode=m;document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-selected',b.dataset.mode===m));if(m==='be'&&openRv==null)openRv=[1,2,3].find(g=>!grpDone(g))||4;renderBE()}
+async function revDone(){const miss=[1,2,3].find(g=>!grpDone(g));if(miss){toast('Сначала отметь шаг '+miss);openRvTo(miss,true);return}
+ const stamp=new Date(),at=stamp.toLocaleString('ru-RU',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
+ if(db){try{const uid=user?await user.id():null;await db.doc('revisions/omega_'+rkey).set({shop:'omega',date:rkey,checks:rv[rkey],by:uid,at:stamp.toISOString()})}catch(e){toast('Не сохранилось, попробуй ещё раз');return}}
+ rvSent[rkey]=at;LS.set('revsent',rvSent);window.TMR&&TMR.auto();toast('Готово, спасибо! Лидер увидит ревизию утром');openRvTo(4,true)}
+
+const smooth=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
+function openTo(id,scroll){openStep=id;document.querySelectorAll('#lkmain .step').forEach(el=>{const on=el.id==='s-'+id;el.classList.toggle('open',on);el.querySelector('.hd').setAttribute('aria-expanded',on)});if(id&&scroll)setTimeout(()=>$('s-'+id).scrollIntoView({block:'start',behavior:smooth()}),40)}
+function setQty(n,v){const x=items.find(y=>y.n===n),s=state(x),q=ek(n);v=Math.max(0,Math.round(v*100)/100);edits[q]={...(edits[q]||{})};if(v===s.G){delete edits[q].v;delete edits[q].r}else edits[q].v=v;save();render()}
+function setStock(n,raw){const x=items.find(y=>y.n===n),q=ek(n);const v=raw===''?null:Math.max(0,Number(raw));edits[q]={...(edits[q]||{})};if(v==null||isNaN(v)||v===x.E)delete edits[q].stock;else edits[q].stock=v;const s=state(x);if(edits[q].v===s.G){delete edits[q].v;delete edits[q].r}save();render()}
+function txt(){return items.map(x=>[x,state(x)]).filter(a=>a[1].v>0).map(a=>a[0].n+': '+nf(a[1].v)+' '+a[0].unit).join('\n')}
+
+document.addEventListener('click',async ev=>{const t=ev.target.closest('button');if(!t)return;
+ if(t.dataset.mode){setMode(t.dataset.mode);return}
+ if(t.dataset.rv){openRvTo(openRv===Number(t.dataset.rv)?null:Number(t.dataset.rv),false);return}
+ if(t.id==='revdone'){revDone();return}
+ if(t.dataset.d){dkey=t.dataset.d;openItem=null;render();return}
+ if(t.dataset.st){openTo(openStep===t.dataset.st?null:t.dataset.st,false);return}
+ if(t.dataset.it){openItem=openItem===t.dataset.it?null:t.dataset.it;document.querySelectorAll('.it').forEach(el=>{const b=el.firstElementChild,on=b.dataset.it===openItem;el.classList.toggle('open',on);b.setAttribute('aria-expanded',on)});return}
+ if(t.dataset.f){filter=t.dataset.f;render();return}
+ if(t.dataset.pm){const x=items.find(y=>y.n===t.dataset.n);setQty(x.n,state(x).v+Number(t.dataset.pm)*x.pk);return}
+ if(t.dataset.rs){setQty(t.dataset.rs,state(items.find(y=>y.n===t.dataset.rs)).G);return}
+ if(t.id==='copyall'){try{await navigator.clipboard.writeText('Мануфактура на '+fd(pd(dkey))+':\n'+txt());toast('Заказ скопирован')}catch(e){toast('Не получилось скопировать')}return}
+ if(t.id==='sendb')sendOrder()});
+document.addEventListener('change',ev=>{const t=ev.target;
+ if(t.dataset.rck){rv[rkey]={...(rv[rkey]||{}),[t.dataset.rck]:t.checked};LS.set('rev',rv);const g=[1,2,3].find(g=>RV[g].some(c=>c[0]===t.dataset.rck));renderBE();if(t.checked&&grpDone(g))setTimeout(()=>openRvTo(g+1,true),250);return}
+ if(t.dataset.ck){checks[dkey]={...(checks[dkey]||{}),[t.dataset.ck]:t.checked};save();render();if(ckDone()&&t.checked)setTimeout(()=>openTo('man',true),250);return}
+ if(t.dataset.stock){setStock(t.dataset.stock,t.value);return}
+ if(t.dataset.r){const q=ek(t.dataset.r);if(edits[q]){edits[q].r=t.value;save();render()}}});
+
+async function sendOrder(){if(!ckDone()){toast('Сначала отметь учёт: 4 пункта');openTo('uchet',true);return}
+ const rows=[],miss=[];for(const x of items){const s=state(x);if(s.qch||s.fixE){if(s.need)miss.push(x.n);rows.push({item:x.n,unit:x.unit,stockSys:x.E,stockFix:s.fixE?s.E:null,recSys:s.G0,rec:s.G,fin:s.v,reason:s.qch?s.e.r:''})}}
+ if(miss.length){toast('Выбери причину: '+miss.join(', '));filter='chg';openStep='man';openItem=miss[0];render();openTo('man',true);return}
+ const stamp=new Date(),at=stamp.toLocaleString('ru-RU',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
+ if(db){try{const uid=user?await user.id():null;for(const r of rows)await db.collection('edits').doc('omega_'+dkey+'_'+r.item.replace(/[^\p{L}\p{N}_-]+/gu,'_')).set({shop:'omega',date:dkey,kind:'мануфактура',...r,by:uid,at:stamp.toISOString()});
+   await db.doc('orders/omega_'+dkey).set({shop:'omega',date:dkey,edits:rows.length,checklist:true,by:uid,at:stamp.toISOString()})}catch(e){toast('Не сохранилось, попробуй ещё раз');return}}
+ sent[dkey]=at;window.TMR&&TMR.auto();toast('Заказ на '+fd(pd(dkey))+' отмечен перенесённым');render()}
+
+openStep=ckDone()?'man':'uchet';render();setMode(mode);window.__P={get mode(){return mode},get dkey(){return dkey},rkey,today,fd,pd,get db(){return db},get user(){return user}};
+(async()=>{try{db=await claude.use('db');user=await claude.use('user')}catch(e){db=null}
+ if(!db)return;
+ db.collection('revisions').where('shop','==','omega').limit(200).onSnapshot(s=>{for(const d of s.docs){const v=d.data();rvSent[v.date]=new Date(v.at).toLocaleString('ru-RU',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}renderBE()},()=>{});
+ db.collection('orders').where('shop','==','omega').limit(200).onSnapshot(s=>{for(const d of s.docs){const v=d.data();sent[v.date]=new Date(v.at).toLocaleString('ru-RU',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}render()},()=>{});
+})();
+setInterval(()=>{if(!document.activeElement||!document.activeElement.matches('input,select')){render();renderBE()}},60000);
+}
+</script>
+<style id="drinkit-theme">
+/* Дринкит: белый + синий, плашки */
+:root,:root[data-theme]{color-scheme:light;--bg:#F3F5FB;--card:#FFFFFF;--ink:#0E1A33;--mut:#5B6782;--line:#E2E7F2;--soft:#F0F3FA;--acc:#1E46FF;--accsoft:#E7EDFF;--warnink:#9A5B00;--badink:#C2261D;--sh:0 1px 2px rgb(14 26 51/.04),0 10px 30px rgb(30 70 255/.06)}
+body{background:var(--bg)}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--acc);margin:0 0 6px}
+@media(max-width:440px){.eyebrow{font-size:11px;letter-spacing:.05em}}
+h1{color:var(--ink)}
+.shop{border-color:var(--line);border-radius:999px;padding-left:16px}
+.seg{background:var(--accsoft);border-radius:16px}
+.seg button{color:var(--acc)}
+.seg button small{color:var(--acc);opacity:.75}
+.seg button[aria-selected=true]{background:var(--acc);color:#fff;box-shadow:0 6px 16px rgb(30 70 255/.25)}
+.seg button[aria-selected=true] small{color:#fff;opacity:.8}
+.dp{border-radius:16px;border-color:var(--line)}
+.dp[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.hero{background:var(--acc);color:#fff;border-radius:24px;box-shadow:0 14px 34px rgb(30 70 255/.28)}
+.hero .kl,.hero .demo,.when2 span{color:rgb(255 255 255/.78)}
+.hero .left{color:#fff;background:rgb(255 255 255/.18);display:inline-block;padding:3px 10px;border-radius:999px;margin-top:6px;font-size:13px}
+.hero .left.late{background:#FFE1DE;color:var(--badink)}
+.step{border-radius:20px;border:1px solid var(--line);box-shadow:none}
+.no{background:var(--accsoft);color:var(--acc)}
+.step.done .no{background:var(--acc);color:#fff}
+.hd .st{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:999px;background:var(--soft);font-size:13px;color:var(--mut)}
+.step.done .hd .st{background:var(--accsoft);color:var(--acc)}
+.hd .st.w{background:#FFF3DC;color:var(--warnink)}.hd .st.b{background:#FDE8E6;color:var(--badink)}
+.ck label{background:var(--soft);border:1px solid transparent;border-radius:16px}
+.ck label:has(input:checked){background:var(--accsoft);border-color:#C9D5FF}
+.ck input{border-color:#AEB9D3;border-radius:9px}
+.tm{display:inline-block;background:var(--accsoft);color:var(--acc);padding:4px 12px;border-radius:999px}
+.chip{border-radius:999px}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.nums>*{border-radius:14px}
+.nums .ed.fix{border-color:var(--acc)}
+.pm{border-radius:16px}
+.rule{background:var(--soft);border-radius:14px;border-left:4px solid var(--acc)}
+.rule .act{color:var(--acc);font-weight:500}
+.man ol>li::before{background:var(--accsoft);color:var(--acc)}
+.why{background:var(--accsoft);color:var(--ink)}
+.bar{background:rgb(255 255 255/.86)}
+.btn{border-radius:14px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:0 6px 16px rgb(30 70 255/.25)}
+.toast{background:var(--ink)}
+</style>
+<script>window.TMR_CFG={page:'учёт',place:'float',bar:'.bar',
+ctx(){const P=window.__P;if(P.mode==='be')return{kind:'revision',ru:'ревизию',ctx:P.rkey,label:'ревизия '+P.fd(P.today)};return{kind:'order',ru:'заказ',ctx:P.dkey,label:'заказ на '+P.fd(P.pd(P.dkey))}},
+watch(r){document.addEventListener('click',e=>{if(e.target.closest('[data-d],.seg button'))setTimeout(r,0)})}};</script><style id="tmr-css">
+.tmr{position:fixed;right:16px;bottom:96px;z-index:30;display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #E2E7F2;border-radius:999px;padding:6px;box-shadow:0 12px 32px rgb(30 70 255/.18);font-family:inherit}
+.tmr button{border:0;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tmr .go{display:flex;align-items:center;gap:8px;background:#E7EDFF;color:#1E46FF;border-radius:999px;padding:11px 18px 11px 14px;font-size:15px;font-weight:600}
+.tmr .go svg{width:18px;height:18px}
+.tmr .lbl{display:flex;flex-direction:column;padding:0 8px 0 12px;gap:3px;min-width:0}
+.tmr .t{font-variant-numeric:tabular-nums;font-weight:700;font-size:20px;line-height:1;display:flex;align-items:center;gap:8px;color:#0E1A33}
+.tmr .sub{font-size:12px;line-height:1.1;color:#5B6782;white-space:nowrap}
+.tmr .dot{width:9px;height:9px;border-radius:50%;background:#3DDC84;box-shadow:0 0 0 4px rgb(61 220 132/.25);flex:none}
+.tmr .ic{width:40px;height:40px;border-radius:50%;background:#F0F3FA;color:#0E1A33;display:grid;place-items:center;flex:none}
+.tmr .ic svg{width:16px;height:16px}
+.tmr .ok{background:#1E46FF;color:#fff;border-radius:999px;padding:11px 18px;font-size:15px;font-weight:700;flex:none}
+.tmr.run{background:#1E46FF;border-color:#1E46FF}
+.tmr.run .t{color:#fff}.tmr.run .sub{color:rgb(255 255 255/.8)}
+.tmr.run .ic{background:rgb(255 255 255/.18);color:#fff}
+.tmr.run .ok{background:#fff;color:#1E46FF}
+.tmr.pause .dot{background:#F2A93B;box-shadow:0 0 0 4px rgb(242 169 59/.25)}
+.tmr.inbar{position:static;box-shadow:none;margin-left:auto;margin-right:12px}
+.tmr-toast{position:fixed;right:16px;z-index:31;max-width:min(340px,calc(100vw - 32px));background:#0E1A33;color:#fff;border-radius:16px;padding:14px 16px;font-size:14px;line-height:1.4;box-shadow:0 12px 32px rgb(14 26 51/.25);opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none}
+.tmr-toast.on{opacity:1;transform:none}
+.tmr-toast b{display:block;font-size:15px;margin-bottom:2px}
+.tmr-toast span{color:rgb(255 255 255/.75)}
+.tmr-space{height:76px}
+@media(max-width:400px){.tmr .go{padding:10px 14px 10px 12px}.tmr .ok{padding:10px 14px}.tmr .t{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.tmr-toast{transition:none}}
+</style>
+<div class="tmr-toast" id="tmrToast" role="status" aria-live="polite"></div>
+<script>
+(()=>{
+const CFG=window.TMR_CFG;if(!CFG)return;
+const K='tmr:'+CFG.page,IDLE=120000,MIN_SEC=10;
+const CLOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg>',
+PAUSE='<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg>',
+PLAY='<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>';
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const blank=()=>({st:'idle',acc:0,from:0,began:null,kind:null,ru:null,pauses:0,auto:0,why:null});
+let S=ls.get(K,blank()),last=Date.now();
+if(S.st==='run'){S.st='pause';S.why='auto';S.from=0}
+const el=document.createElement('div');el.className='tmr'+(CFG.place==='bar'?' inbar':'');
+if(CFG.place==='bar'){const a=document.querySelector(CFG.anchor);a.after(el)}
+else{document.body.appendChild(el);const sp=document.createElement('div');sp.className='tmr-space';document.body.appendChild(sp)}
+const toastEl=document.getElementById('tmrToast');
+const now=()=>Date.now();
+const elapsed=()=>S.acc+(S.st==='run'?now()-S.from:0);
+const fmt=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60,p=n=>String(n).padStart(2,'0');return h?h+':'+p(m)+':'+p(x):p(m)+':'+p(x)};
+const wk=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x.toISOString().slice(0,10)};
+function place(){if(CFG.place==='bar')return;const b=document.querySelector(CFG.bar);const h=b?b.getBoundingClientRect().height:72;el.style.bottom=(h+14)+'px';toastEl.style.bottom=(h+14+64)+'px'}
+function save(){ls.set(K,S)}
+function render(){
+ const c=CFG.ctx();
+ if(S.st==='idle'){el.className='tmr'+(CFG.place==='bar'?' inbar':'');el.innerHTML='<button class="go" data-tm="start" aria-label="Засечь время на '+c.ru+'">'+CLOCK+'Засечь время</button>';return}
+ const run=S.st==='run';
+ el.className='tmr '+(run?'run':'pause')+(CFG.place==='bar'?' inbar':'');
+ el.innerHTML='<div class="lbl"><span class="t"><i class="dot"></i><span id="tmrT">'+fmt(elapsed())+'</span></span><span class="sub">'+(run?'':'пауза · ')+c.label+'</span></div>'+
+  '<button class="ic" data-tm="'+(run?'pause':'resume')+'" aria-label="'+(run?'Пауза':'Продолжить')+'">'+(run?PAUSE:PLAY)+'</button><button class="ok" data-tm="done">Готово</button>';
+ place()}
+function tick(){if(S.st!=='run')return;const t=document.getElementById('tmrT');if(t)t.textContent=fmt(elapsed());if(now()-last>IDLE)pause('auto',last)}
+function start(){const c=CFG.ctx();S={...blank(),st:'run',from:now(),began:new Date().toISOString(),kind:c.kind,ru:c.ru};last=now();save();render()}
+function pause(why,at){if(S.st!=='run')return;S.acc+=Math.max(0,(at||now())-S.from);S.st='pause';S.why=why;S.pauses++;if(why==='auto')S.auto++;save();render()}
+function resume(){if(S.st!=='pause')return;S.st='run';S.from=now();S.why=null;last=now();save();render()}
+function show(h,s,delay){setTimeout(()=>{toastEl.innerHTML='<b>'+h+'</b><span>'+s+'</span>';toastEl.classList.add('on');clearTimeout(toastEl._t);toastEl._t=setTimeout(()=>toastEl.classList.remove('on'),4200)},delay||0)}
+async function done(by){
+ if(S.st==='idle')return;
+ if(S.st==='run'){S.acc+=now()-S.from;S.st='pause'}
+ const sec=Math.round(S.acc/1000),c=CFG.ctx(),rec={shop:'omega',page:CFG.page,kind:S.kind||c.kind,what:S.ru||c.ru,ctx:c.ctx,label:c.label,start:S.began,end:new Date().toISOString(),seconds:sec,minutes:Math.round(sec/6)/10,pauses:S.pauses,autoPauses:S.auto,finishedBy:by};
+ const delay=by==='auto'?2600:0;
+ if(sec<MIN_SEC){S=blank();save();render();show('Меньше 10 секунд','такую запись не сохраняю',delay);return}
+ const log=ls.get(K+':log',[]);log.push({k:rec.kind,w:wk(new Date()),s:sec});ls.set(K+':log',log.slice(-300));
+ const wsum=log.filter(x=>x.k===rec.kind&&x.w===wk(new Date())).reduce((a,x)=>a+x.s,0);
+ S=blank();save();render();
+ const m=Math.max(1,Math.round(sec/60));
+ show('Записал '+m+' мин на '+rec.what,c.label+' · за неделю '+Math.max(1,Math.round(wsum/60))+' мин',delay);
+ try{const D=window.__P||{};if(D.db){const uid=D.user?await D.user.id():null;await D.db.collection('timers').add({...rec,by:uid,at:rec.end})}}catch(e){show('Время не сохранилось в базе','запись осталась на этом устройстве',delay+4400)}
+}
+window.TMR={auto(){if(S.st!=='idle')done('auto')}};
+el.addEventListener('click',e=>{const b=e.target.closest('[data-tm]');if(!b)return;const a=b.dataset.tm;
+ if(a==='start')start();else if(a==='pause')pause('manual');else if(a==='resume')resume();else if(a==='done')done('button')});
+const act=()=>{last=now();if(S.st==='pause'&&S.why==='auto')resume()};
+['pointerdown','keydown','wheel','touchstart','scroll','input'].forEach(ev=>document.addEventListener(ev,act,{passive:true,capture:true}));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause('auto')});
+window.addEventListener('resize',place);
+if(CFG.watch)CFG.watch(render);
+setInterval(tick,1000);render();
+})();
+</script>
+</body>
+</html>
