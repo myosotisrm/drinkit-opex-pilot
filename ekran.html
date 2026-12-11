@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Экран лидера</title>
+<meta name="claude:search" content="Рабочий экран лидера кофейни и бариста-эксперта: сверху пульс метрик, затем «Входящие» с короткими действиями, свёрнутая сводка смены, лента ближайших 7 дней с 1:1 и шагами запуска дропа, фокус недели. Пакет недели идёт пошагово, а смена БЭ разложена по времени дня с проверкой на пересменке.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: спокойный рабочий инструмент, решения коротким словом
+   IDEA: управление по исключениям — видно только то, что требует решения, остальное свёрнуто в счётчики
+   PICTURE: сгруппированные списки как в системных настройках телефона, лента недели, пульс из трёх показателей
+   COLOUR and TYPE: холодный нейтральный фон, белые группы, один кобальтовый акцент на главных действиях; Inter
+   LAYOUT: одна колонка до 720px, зоны сверху вниз в порядке ритуала сводки */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#141826);--page:light-dark(#f3f4f7,#0b0e17);--ink:light-dark(#0f1218,#eceff7);--mut:light-dark(#596070,#a0a8bb);
+--line:light-dark(#e3e6ec,#262c3d);--soft:light-dark(#eef2fe,#1a2240);--acc:#1240e0;--acc2:light-dark(#1240e0,#88a2ff);
+--red:light-dark(#c4122f,#ff7186);--amber:light-dark(#9a5a00,#ffbe5c);--green:light-dark(#0b7a42,#57d394);--gray:light-dark(#9aa1ae,#5b6273)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<style>
+.brandw{max-width:720px;margin:0 auto;padding:20px 16px 6px}
+.brand{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand h1{font-size:clamp(26px,5vw,34px);line-height:1.1;letter-spacing:-.02em;margin:0;font-weight:700}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--acc);margin:0 0 6px}
+@media(max-width:440px){.eyebrow{font-size:11px;letter-spacing:.05em}}
+.shop{min-height:44px;border:1px solid var(--line);background-color:var(--bg);border-radius:12px;padding:8px 36px 8px 12px;font:inherit;font-size:16px;font-weight:500;color:var(--ink);appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(135deg,var(--mut) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+.place span{font-size:14px;color:var(--ink);font-weight:500}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{max-width:720px;margin:0 auto;padding:10px 16px 0;display:flex;align-items:center;gap:10px}
+.place{flex:1}
+.place b{display:block;font-size:17px;font-weight:600;line-height:1.2}
+.place span{font-size:12.5px;color:var(--mut)}
+.seg{display:flex;background:var(--page);border-radius:9px;padding:2px}
+.seg button{border:0;background:none;padding:6px 10px;border-radius:7px;font-size:13px;font-weight:500;color:var(--mut);min-height:32px}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.icon{border:0;background:none;width:36px;height:36px;border-radius:9px;display:grid;place-items:center;color:var(--mut)}
+.icon:hover{background:var(--page)}
+.tabs{max-width:720px;margin:0 auto;padding:0 8px;display:flex;gap:2px}
+.tabs button{border:0;background:none;padding:10px 10px 11px;font-weight:500;color:var(--mut);border-bottom:2px solid transparent;min-height:44px}
+.tabs button[aria-current=page]{color:var(--ink);border-color:var(--acc)}
+.tabs .badge{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--acc);color:#fff;font-size:11.5px;line-height:18px;text-align:center}
+main{max-width:720px;margin:0 auto;padding:14px 12px 110px}
+.demo{font-size:12.5px;color:var(--mut);margin:0 4px 10px}
+</style>
+<div class="brandw"><div class="brand"><div><p class="eyebrow">ОПЕРАЦИОННОЕ СОВЕРШЕНСТВО · ДРИНКИТ · ПИЛОТ</p><h1>Экран лидера</h1></div><select class="shop" aria-label="Кофейня"><option>Омега Плаза</option></select></div></div>
+<header class="top">
+  <div class="bar">
+    <div class="place"><span id="today"></span></div>
+    <div class="seg" role="group" aria-label="Роль"><button data-role="lk" aria-pressed="true">ЛК</button><button data-role="lu" aria-pressed="false">ЛЮ</button></div>
+    <button class="icon" id="gear" aria-label="Настройки"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<style>
+.zone{margin:0 0 22px}
+.zh{display:flex;align-items:baseline;gap:8px;margin:0 6px 8px}
+.zh h2{margin:0;font-size:15px;font-weight:600}
+.zh .cnt{color:var(--mut);font-size:13px}
+.zh .link{margin-left:auto;border:0;background:none;color:var(--acc2);font-weight:500;font-size:13.5px;padding:4px}
+.list{background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.row{display:grid;grid-template-columns:14px 1fr;column-gap:10px;padding:12px 14px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.dot{width:8px;height:8px;border-radius:50%;margin-top:7px;background:var(--gray)}
+.dot.red{background:var(--red)}.dot.amber{background:var(--amber)}.dot.green{background:var(--green)}.dot.blue{background:var(--acc2)}.dot.none{background:transparent}
+.main{border:0;background:none;padding:0;text-align:left;display:block;width:100%}
+.ttl{display:block;font-weight:500;line-height:1.35}
+.sub{display:block;font-size:13px;color:var(--mut);margin-top:2px}
+.sub.red{color:var(--red)}
+.acts{grid-column:2;display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.acts:empty{display:none}
+.det{grid-column:2;font-size:13px;color:var(--mut);margin-top:8px;padding:8px 10px;background:var(--page);border-radius:8px}
+@media(min-width:600px){.row{grid-template-columns:14px 1fr auto;align-items:start}.acts{grid-column:3;margin:0 0 0 12px;flex-wrap:nowrap}.det{grid-column:2/4}}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:7px 12px;min-height:36px;font-weight:500;font-size:14px;white-space:nowrap}
+.btn:hover{border-color:var(--gray)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.soft{background:var(--soft);border-color:transparent;color:var(--acc2)}
+.btn.on{background:var(--soft);border-color:var(--acc2);color:var(--acc2)}
+.btn.wide{width:100%;min-height:46px}
+.btn:disabled{opacity:.45;cursor:default}
+.more{display:block;width:100%;border:0;border-top:1px solid var(--line);background:none;padding:12px;color:var(--acc2);font-weight:500}
+.empty{padding:16px 14px;color:var(--mut);font-size:14px}
+.pulse{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.pc{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 11px}
+.pc .l{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .v{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
+.pc .s{font-size:12px;font-weight:500;margin-top:1px}
+.pc .s.red{color:var(--red)}.pc .s.amber{color:var(--amber)}.pc .s.green{color:var(--green)}
+.pc svg{display:block;width:100%;height:18px;margin-top:6px}
+.fresh{font-size:12px;color:var(--mut);margin:0 6px 20px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:8px;border-bottom:1px solid var(--line)}
+.day{border:0;background:none;border-radius:10px;padding:6px 0 7px;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:58px}
+.day .w{font-size:11.5px;color:var(--mut)}
+.day .d{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.day .n{font-size:11px;color:var(--mut);height:14px}
+.day.today .d{color:var(--acc2)}
+.day[aria-pressed=true]{background:var(--soft)}
+.day.off .d{color:var(--gray)}
+.trow{display:grid;grid-template-columns:44px 1fr auto;column-gap:10px;padding:10px 14px;border-top:1px solid var(--line);align-items:start}
+.trow time{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums;padding-top:2px}
+.trow.bar .ttl{color:var(--mut);font-weight:400}
+.trow.cur{box-shadow:inset 3px 0 0 var(--acc2)}
+.trow.cur time{color:var(--acc2);font-weight:600}
+.trow.ev{background:var(--soft);border-top-color:transparent;padding-top:8px}
+.trow.bar{background:var(--page)}
+.trow.done .ttl{text-decoration:line-through;color:var(--mut)}
+.chk{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--gray);background:var(--bg);color:transparent;display:grid;place-items:center;font-size:14px;font-weight:700;padding:0}
+.chk:hover{border-color:var(--green)}
+.chk.on{background:var(--green);border-color:var(--green);color:#fff}
+.tl.edit .trow{grid-template-columns:92px 1fr auto}
+.tl.edit .trow select{min-height:34px;padding:4px 6px;font-size:14px;width:84px}
+.sub.warn{color:var(--amber)}
+.lockic{font-size:11.5px;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-top:2px}
+.dnav{display:grid;grid-template-columns:30px 1fr 30px;align-items:center;border-bottom:1px solid var(--line)}
+.dnav .days{border-bottom:0;padding:8px 2px}
+.arr{border:0;background:none;color:var(--mut);font-size:22px;line-height:1;height:44px;width:30px;border-radius:8px;padding:0}
+.arr:hover{color:var(--ink);background:var(--page)}
+.arr.sm{height:32px;width:28px;font-size:19px}
+.dhead{display:flex;align-items:center;gap:4px;padding:8px 10px 0;font-size:14px}
+.dhead b{font-weight:600;min-width:0}
+.dhead .link{margin-left:auto;border:0;background:none;color:var(--acc2);font-weight:500;font-size:13px;padding:4px}
+.tlv{position:relative;padding:12px 12px 14px 0}
+.tgrid{position:absolute;inset:0;pointer-events:none}
+.tcol{position:relative;margin-left:62px;display:flex;flex-direction:column;gap:0;z-index:1}
+.hl{position:absolute;left:10px;transform:translateY(-50%);font-size:11.5px;color:var(--mut);font-variant-numeric:tabular-nums;background:var(--bg);padding:0 2px}
+.hline{position:absolute;left:52px;right:12px;height:1px;background:var(--line)}
+.bstrip{position:absolute;left:54px;width:4px;border-radius:2px;background:var(--gray);opacity:.55}
+.nowl{position:absolute;left:48px;right:12px;height:2px;background:var(--acc2);z-index:3}
+.nowl::before{content:'';position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--acc2)}
+.tb{box-sizing:border-box}
+.tb.it,.tb.bar{background:var(--bg);border:1px solid var(--line);border-radius:10px;margin:1px 0;overflow:hidden}
+.tb.bar{background:var(--page);display:flex;justify-content:space-between;align-items:flex-start;padding:7px 10px}
+.tb.bar .ttl{font-weight:500;color:var(--mut)}
+.tb.gap{display:flex;align-items:center;justify-content:center;border:1px dashed var(--line);border-radius:10px;margin:1px 0;background:repeating-linear-gradient(-45deg,transparent 0 6px,rgba(0,0,0,.025) 6px 12px)}
+.tb.gap span{font-size:12px;color:var(--mut);background:var(--bg);padding:1px 8px;border-radius:99px}
+.tbh .chk,.tev .chk{flex:none}
+.tbh,.tev{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:7px 10px}
+.tev{background:var(--soft);border-top:1px solid var(--bg)}
+.tbm{min-width:0;display:flex;flex-direction:column}
+.tbm time{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.tbh.done .ttl,.tev.done .ttl{text-decoration:line-through;color:var(--mut)}
+.tlv.edit select{min-height:32px;padding:2px 6px;font-size:13.5px;width:96px;margin-bottom:4px}
+.lnk{border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.lnk:hover{text-decoration-color:currentColor}
+.lnk.ttl{display:block}
+.lnk.mut{color:var(--mut);font-size:12.5px;flex:none}
+.sub.acc{color:var(--acc2)}
+.dlg .card{gap:12px}
+.chead{display:flex;justify-content:space-between;align-items:center}
+.kchip{font-size:11.5px;font-weight:600;color:var(--acc2);background:var(--soft);border-radius:99px;padding:2px 9px}
+.x{border:0;background:none;font-size:24px;line-height:1;color:var(--mut);width:36px;height:36px;border-radius:8px}
+.cmeta{margin:-6px 0 0;font-size:13px;color:var(--mut)}
+.csec{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.csec.prep{background:var(--page)}
+.csh{font-size:13px;font-weight:600}
+.csub{font-size:12px;font-weight:600;color:var(--mut);margin-top:4px}
+.cli{margin:0;font-size:13.5px;line-height:1.4}
+.cli i,.cstep i{color:var(--mut);font-style:normal}
+.cstep{display:flex;gap:9px;align-items:flex-start;font-size:13.5px;line-height:1.4}
+.cstep input{margin-top:3px;width:16px;height:16px;flex:none}
+.kb{margin:2px 0 0;font-size:12.5px;color:var(--mut)}
+.crow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chain{margin:0;padding-left:18px;font-size:13.5px;display:grid;gap:4px;color:var(--mut)}
+.chain li.ok{color:var(--green)}
+.chain li.now{color:var(--ink);font-weight:600}
+.cret{margin:0;font-size:13.5px;color:var(--red)}
+.demo{font-size:12px;color:var(--mut)}
+.agrow{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.agrow input[type=text]{grid-column:1/-1}
+.goal{display:grid;gap:6px;padding:8px 0;border-top:1px solid var(--line)}
+.goal:first-of-type{border-top:0}
+.pstep{display:grid;grid-template-columns:52px 1fr auto;gap:8px;align-items:start;padding:7px 0;border-top:1px solid var(--line)}
+.pstep:first-of-type{border-top:0}
+.pstep .pd{font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums;padding-top:2px}
+.pstep .pm{display:flex;flex-direction:column;min-width:0}
+.pstep.done .ttl{text-decoration:line-through;color:var(--mut)}
+.chk:disabled{opacity:.35}
+.sub.red{color:var(--red)}
+.sub.amber{color:var(--amber)}
+.sub.green{color:var(--green)}
+.mhead{padding:10px 14px 4px;font-size:13px;font-weight:600;display:flex;gap:6px;align-items:baseline}
+.mhead .cnt{color:var(--mut);font-weight:400}
+.mrow{display:grid;grid-template-columns:58px 1fr;gap:8px;padding:7px 14px;border-top:1px solid var(--line);font-size:13.5px}
+.mrow .md{color:var(--mut);font-variant-numeric:tabular-nums}
+.mrow .mt{display:flex;flex-direction:column}
+.pday{padding:10px 14px;border-top:1px solid var(--line)}
+.pday:first-child{border-top:0}
+.pdh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:14px}
+.pdh .sub{text-align:right}
+.pi{display:grid;grid-template-columns:18px 1fr auto;gap:6px;align-items:start;padding:5px 0 0;font-size:13.5px}
+.pi .pt{display:flex;flex-direction:column;min-width:0}
+.pi .pl{padding-top:3px;color:var(--gray)}
+.lock{width:11px;height:11px;display:block}
+.pi.own{color:var(--acc2)}
+.trayi{display:grid;gap:6px;padding:10px 14px;border-top:1px solid var(--line);font-size:13.5px}
+.trayi>div:first-child{display:flex;flex-direction:column}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;color:var(--acc2);margin-bottom:1px}
+.pips{display:inline-flex;gap:3px;vertical-align:middle;margin-right:6px}
+.pips i{width:7px;height:7px;border-radius:50%;border:1.5px solid var(--green)}
+.pips i.f{background:var(--green)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:0 2px 12px;scrollbar-width:none}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;min-height:36px;font-size:14px;font-weight:500;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips>.chip{flex:none}
+.chip .c{color:var(--mut);margin-left:4px}
+.chips.wrap{flex-wrap:wrap;overflow:visible;padding-bottom:2px}
+.chip.sel{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.when{display:grid;grid-template-columns:1fr 120px;gap:8px}
+.when label.f{display:flex;flex-direction:column;gap:4px;margin:0}
+.when input,.when select{min-height:40px;font-size:15px;width:100%;box-sizing:border-box}
+.lnk.acc{color:var(--acc2)}
+.nsel{appearance:none;-webkit-appearance:none;width:100%;box-sizing:border-box;min-height:44px;padding:10px 36px 10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%236b7280' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 12px center/12px;font:inherit;font-size:15px;color:var(--ink)}
+.nsel:focus-visible,.dtbtn:focus-visible{outline:2px solid var(--acc2);outline-offset:1px}
+.calwrap{position:relative}
+.dtbtn{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font:inherit;font-size:15px;color:var(--ink);text-align:left;cursor:pointer}
+.dtbtn svg{width:16px;height:16px;flex:none;color:var(--mut)}
+.dtbtn span{flex:1}
+.dtbtn .chev{width:12px;height:12px;transition:transform .2s cubic-bezier(.22,1,.36,1)}
+.dtbtn.on{border-color:var(--acc2)}
+.dtbtn.on .chev{transform:rotate(180deg)}
+.calpop{margin-top:6px;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:0 12px 32px rgba(6,9,20,.14);display:grid;gap:8px;animation:calin .18s cubic-bezier(.22,1,.36,1)}
+@keyframes calin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.calpop{animation:none}.dtbtn .chev{transition:none}}
+.calh{display:flex;align-items:center;justify-content:space-between}
+.calh b{font-size:15px;font-weight:600;text-transform:capitalize}
+.cnav{border:0;background:none;width:36px;height:36px;border-radius:10px;font-size:20px;color:var(--mut);cursor:pointer}
+.cnav:hover{background:var(--page);color:var(--ink)}
+.calw,.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.calw span{font-size:11.5px;color:var(--mut);padding:2px 0}
+.cd{position:relative;height:40px;border:0;background:none;border-radius:12px;font:inherit;font-size:14.5px;font-variant-numeric:tabular-nums;color:var(--ink);cursor:pointer}
+.cd:hover:not(:disabled){background:var(--page)}
+.cd:disabled{color:var(--line);cursor:default}
+.cd.today{box-shadow:inset 0 0 0 1.5px var(--line)}
+.cd.sel{background:var(--ink);color:var(--bg)}
+.cd.sel:hover{background:var(--ink)}
+.cd.dl::after,.cd.sg::after{content:'';position:absolute;left:50%;bottom:5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%}
+.cd.dl::after{background:var(--red)}
+.cd.sg::after{background:var(--acc2)}
+.calleg{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--mut);padding:2px 2px 0}
+.calleg span{display:flex;align-items:center;gap:5px}
+.lg{width:7px;height:7px;border-radius:50%;display:inline-block}
+.lg.sg{background:var(--acc2)}.lg.dl{background:var(--red)}.lg.td{box-shadow:inset 0 0 0 1.5px var(--line);border-radius:3px;width:9px;height:9px}
+.calt{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:10px;font-size:13.5px;color:var(--mut)}
+.calok{width:100%}
+.zh .link.plus{margin-left:auto}
+.zh .link.plus+.link{margin-left:4px}
+.rrow{display:grid;grid-template-columns:1fr auto;gap:6px 10px;padding:10px 14px;border-top:1px solid var(--line);align-items:start}
+.rmain{border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit;display:flex;flex-direction:column;min-width:0;cursor:pointer}
+.rtags{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.tchip{font-size:11px;border-radius:99px;padding:2px 8px;background:var(--page);color:var(--mut);white-space:nowrap}
+.tchip.must{background:var(--soft);color:var(--acc2)}
+.tchip.own{background:#eef7f0;color:var(--green)}
+.rdet{grid-column:1/-1;display:grid;gap:8px;padding-top:4px}
+.rp2{max-width:320px}
+.nsel.sm{min-height:38px;font-size:14px;padding:7px 34px 7px 10px}
+.radd{display:grid;gap:8px;padding:12px 14px;border-top:1px solid var(--line)}
+.radd input{min-height:42px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;font:inherit;font-size:15px}
+.qsearch{background-image:none;padding-right:12px}
+.qlist{display:grid;gap:2px;max-height:52vh;overflow:auto}
+.qitem{border:0;background:none;text-align:left;font:inherit;font-size:15px;padding:10px 8px;border-radius:10px;color:var(--ink);cursor:pointer}
+.qitem:hover{background:var(--page)}
+.qitem.new{color:var(--acc2);font-weight:500}
+.nabl{display:block;margin-top:8px;font-size:13px}
+.btn.ghost{background:none;border-color:transparent;color:var(--mut);padding-left:6px;padding-right:6px}
+.btn.ghost:hover{color:var(--ink);background:var(--page)}
+.fresh.warn{color:var(--amber)}
+.mstat{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:500}
+.mstat i{width:8px;height:8px;border-radius:50%;background:var(--gray)}
+.mstat.blue i{background:var(--acc2)}.mstat.red{color:var(--red)}.mstat.red i{background:var(--red)}.mstat.green i{background:var(--green)}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line)}
+.mgrid div{background:var(--bg);padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.mgrid span{font-size:12.5px;color:var(--mut)}.mgrid b{font-size:20px;font-variant-numeric:tabular-nums}
+.lut{overflow-x:auto}
+.luh,.lur{display:grid;grid-template-columns:minmax(120px,1.4fr) repeat(5,minmax(78px,1fr));gap:8px;padding:10px 14px;min-width:620px;align-items:center}
+.luh{font-size:12px;color:var(--mut);border-bottom:1px solid var(--line)}
+.lur{border-top:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}
+.lur .green{color:var(--green);font-weight:600}.lur .amber{color:var(--amber);font-weight:600}.lur .red{color:var(--red);font-weight:600}
+.setupb{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--soft);border-radius:14px;padding:12px 14px;margin:0 0 16px}
+.setupb div{display:flex;flex-direction:column}
+.steps{display:flex;gap:4px}.steps i{flex:1;height:4px;border-radius:2px;background:var(--line)}.steps i.on{background:var(--acc2)}
+.chip.on{border-color:var(--acc2);color:var(--acc2);background:var(--soft)}
+.chip[aria-pressed=true] .c{color:inherit;opacity:.7}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:2px 4px 6px}
+.steps button{border:0;height:4px;border-radius:2px;background:var(--line);padding:0}
+.steps button.done{background:var(--acc2)}
+.stepinfo{font-size:12.5px;color:var(--mut);margin:0 6px 14px}
+.steph{font-size:20px;font-weight:600;margin:0 6px 4px}
+.stephint{font-size:13.5px;color:var(--mut);margin:0 6px 14px}
+.nav{display:flex;gap:8px;margin-top:16px}
+.nav .btn{flex:1;min-height:46px}
+.meter{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;background:var(--acc2)}
+.note{font-size:13px;color:var(--mut);padding:12px 14px}
+.note.warn{color:var(--amber)}
+.form{grid-column:2/-1;margin-top:10px;display:grid;gap:8px}
+label.f{font-size:12.5px;color:var(--mut);display:block;margin-bottom:3px}
+input[type=text],input[type=number],select,textarea{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:9px 10px;font-size:16px;min-height:44px}
+textarea{min-height:72px}
+.ck{display:flex;gap:8px;align-items:center;font-size:14px}
+.ck input{width:20px;height:20px;accent-color:var(--acc)}
+.slot{display:flex;align-items:baseline;gap:8px;margin:0 6px 8px}
+.slot h2{margin:0;font-size:15px;font-weight:600}
+.slot time{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.prog{font-size:13px;color:var(--mut);margin:0 6px 14px;display:flex;gap:10px;align-items:center}
+.prog select{width:auto;min-height:36px;padding:5px 8px;font-size:14px}
+.lines{margin:6px 0 0;padding-left:18px;font-size:14px}
+.lines li{margin:3px 0}
+.bars .row{grid-template-columns:1fr auto}
+.barv{height:6px;border-radius:3px;background:var(--acc2);margin-top:6px}
+pre.msg{white-space:pre-wrap;font:14px/1.5 Inter,sans-serif;margin:0;padding:12px 14px}
+.fab{position:fixed;right:max(16px,calc(50vw - 344px));bottom:20px;z-index:6;border:0;border-radius:999px;background:var(--acc);color:#fff;font-weight:600;padding:0 18px 0 14px;height:48px;display:flex;align-items:center;gap:6px;box-shadow:0 6px 18px rgba(18,64,224,.32)}
+.fab svg{width:20px;height:20px}
+.fab.run{background:var(--ink);gap:8px;max-width:min(320px,calc(100vw - 32px))}
+.fab .rec{width:9px;height:9px;border-radius:50%;background:#ff5a5a;flex:none;animation:recp 1.6s ease-in-out infinite}
+@keyframes recp{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.fab .rec{animation:none}}
+.fab .tm{font-variant-numeric:tabular-nums}
+.fab .tt{font-weight:400;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.bigtm{font-size:44px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em;text-align:center;padding:6px 0}
+</style>
+<main id="app"><p class="demo">Загрузка…</p></main>
+<button class="fab" id="timerBtn" aria-label="Замер задачи"></button>
+<style>
+.dlg{position:fixed;inset:0;background:rgba(6,9,20,.5);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.dlg.on{display:flex}
+.dlg .card{background:var(--bg);width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 16px 20px;display:grid;gap:10px}
+.dlg h3{margin:0;font-size:18px;font-weight:600}
+.dlg .why{font-size:13px;color:var(--acc2);background:var(--soft);padding:8px 10px;border-radius:8px}
+@media(min-width:600px){.dlg{align-items:center}.dlg .card{border-radius:16px}}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;z-index:20;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+</style>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true"><div class="card" id="dlgCard"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+// ---------- справочники ----------
+const THEMES={
+ temp:{n:'Температура напитков',risk:'в утренний пик, до 10:30',strong:'Второй термометр на станцию и опытный бариста на молоке в пик',weak:'Напомнить стандарт температуры на пятиминутке'},
+ pitch:{n:'Чистота питчеров и ринзера',risk:'к концу смены, 16:00-16:30',strong:'Подзадача «замена питчеров раз в 2 часа» в Навигаторе и 2 запасных питчера',weak:'Разговор со сменой о стандарте чистоты'},
+ latte:{n:'Латте-арт',risk:'в обед, 12:00-14:00',strong:'Практика с наставником 3 смены и приёмка навыка СТБ',weak:'Урок в Dodo Learning'},
+ label:{n:'Маркировки и сроки',risk:'на открытии и после приёмки',strong:'Пункт в чек-листе закрытия и минимальный запас этикеток',weak:'Памятка у холодильника'},
+ med:{n:'Медкнижки и документы',risk:'раз в неделю по списку',strong:'Напоминание за 30 дней и допуск к смене по дате',weak:'Проверить список вручную'},
+ uniform:{n:'Униформа',risk:'на открытии',strong:'Запасной комплект в кофейне',weak:'Напоминание на пятиминутке'},
+ storage:{n:'Хранение на бэке',risk:'после приёмки поставки',strong:'Схема полок с местами для поставки',weak:'Напоминание о правилах хранения'},
+ cloth:{n:'Протирочный материал',risk:'в середине смены',strong:'Цветовые зоны тряпок и запас у каждой станции',weak:'Напоминание на пятиминутке'},
+ filter:{n:'Фильтр-кофе',risk:'на открытии и после обеда',strong:'Таймер свежести у термоса',weak:'Напомнить стандарт свежести'},
+ longord:{n:'Долгие заказы',risk:'в утренний пик',strong:'Расстановка: опытный на молоке и третья рука 8:00-10:00',weak:'Обсудить скорость на пятиминутке'},
+ avail:{n:'Доступность продуктов',risk:'на открытии',strong:'Минимальные остатки в заказе на мануфактуру',weak:'Проверять стоп-лист чаще'},
+ exp:{n:'Доля опытных в смене',risk:'при составлении графика',strong:'Правило в графике: в каждую смену минимум 2 опытных',weak:'Проверять график вручную'},
+ digest:{n:'Изменение стандарта',risk:'в первые дни после запуска',strong:'Строка в пятиминутку и пункт в проверку на неделю',weak:'Переслать дайджест в чат'},
+ other:{n:'Другое',risk:'в момент, когда нарушение проявляется',strong:'Изменить процесс, инвентарь или расстановку',weak:'Напоминание или беседа'}
+};
+const ROTATION=['pitch','label','temp','cloth','storage','uniform','filter'];
+const METRICS={
+ longord:{n:'Долгие заказы',u:'%',target:5,red:10,bad:'up'},
+ avail:{n:'Доступность продуктов',u:'%',target:94,red:85,bad:'down'},
+ exp:{n:'Доля опытных в смене',u:'%',target:76,red:32,bad:'down'}
+};
+const URGENT=['Безопасность гостя','Недопустимое нарушение','Блокировка партии поставщиком','Стоп без причины','Невыход сотрудника','Тикет со сроком сегодня','Недовоз или пересорт','Просрочка оплаты поставщику'];
+const CHANNELS=['Telegram: чат команды','Telegram: чаты мануфактуры','Time','Почта поставщика','Pyrus','MD Audit','Dodo IS','Codo','Звонок или лично'];
+const EXTERNAL=['Аудит УК','Тайный гость'];
+const SOURCES=[...URGENT,...EXTERNAL,'Самопроверка или обход','Ежемесячный чек-лист','Детальный визит ЛЮ','Дайджест или молния','Другое'];
+const CAUSES=['Не умеют','Умеют, но не делают','Мешает процесс','Не хватает инвентаря или рук','Непонятный стандарт'];
+const TEAM=['Анна Соколова','Дарья Морозова','Екатерина Волкова','Марина Белова'];
+const PRIO={safety:0,external:1,repeat:2,metric:3,digest:4};
+
+// ---------- даты ----------
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>iso(new Date());
+const addD=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+const diffD=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const fmtD=s=>{const d=parse(s);return d.getDate()+' '+['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'][d.getMonth()]};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- состояние ----------
+const S={config:{focusLimit:3,redZone:false},items:[],themes:[],metrics:[],routines:[],zones:[],daylog:[],records:[]};
+let db=null,mode='loading',role='lk',tab='today',sel=new Set(),drafts={},checkDraft={};
+try{role=localStorage.getItem('kl-role')||'lk';}catch(e){}
+let crew='Анна Соколова';try{crew=localStorage.getItem('kl-crew')||crew}catch(e){}
+
+// ---------- запись ----------
+async function put(col,id,data){
+  const all={...data,id};
+  const arr=col==='config'?null:S[col];
+  if(arr){const i=arr.findIndex(x=>x.id===id);if(i>=0)arr[i]=all;else arr.push(all);}else S.config={...S.config,...data};
+  render();
+  if(db){try{await db.doc(col+'/'+id).set(all)}catch(e){toast('Не сохранилось: '+(e&&e.code||'ошибка'))}}
+}
+async function del(col,id){S[col]=S[col].filter(x=>x.id!==id);render();if(db){try{await db.doc(col+'/'+id).delete()}catch(e){}}}
+
+// ---------- движок правил ----------
+function metricState(m){
+  const c=METRICS[m.id];if(!c)return {s:'ok'};
+  const v=(m.values||[]).slice().sort((a,b)=>a.d<b.d?-1:1);
+  const out=x=>c.bad==='up'?x.v>c.target:x.v<c.target;
+  const red=x=>c.bad==='up'?x.v>=c.red:x.v<=c.red;
+  const last=v[v.length-1];if(!last)return {s:'ok',v};
+  if(red(last))return {s:'red',v,last,why:'Красная зона: сразу в «Сейчас»'};
+  const l3=v.slice(-3);if(l3.length===3&&l3.every(out))return {s:'drift',v,last,why:'Вне цели 3 дня подряд: кандидат в фокус'};
+  return {s:'ok',v,last};
+}
+function priorViolations(key,days=28){const from=addD(today(),-days);return S.items.filter(x=>x.theme===key&&x.kind==='fix'&&x.created>=from).length}
+function classify(sig){
+  if(URGENT.includes(sig.source))return {basket:'now',why:'Срочно: '+sig.source.toLowerCase()+'. Задача на текущую смену'};
+  if(sig.fixedOnSpot)return {basket:'know',why:'Исправлено на месте: видно в ленте, действий не требует'};
+  if(sig.source==='Дайджест или молния')return sig.changes?{basket:'focus',prio:'digest',why:'Меняет действия на смене: кандидат в фокус'}:{basket:'know',why:'Новость без изменения действий: видно в ленте'};
+  if(EXTERNAL.includes(sig.source))return {basket:'focus',fix:true,prio:'external',why:'Внешняя проверка: задача на исправление и кандидат в фокус'};
+  if(priorViolations(sig.theme)>=1)return {basket:'focus',fix:true,prio:'repeat',why:'Повтор за 4 недели: задача на исправление и кандидат в фокус'};
+  return {basket:'fix',why:'Разовый вылет: задача смене, срок 3 дня, фото в MD Audit'};
+}
+async function addCandidate(key,reason,prio){
+  const ex=S.themes.find(t=>t.key===key&&(t.status==='candidate'||t.status==='active'));
+  if(ex){if(!(ex.reasons||[]).includes(reason))await put('themes',ex.id,{...ex,reasons:[...(ex.reasons||[]),reason],prio:Math.min(ex.prio??9,PRIO[prio]??9)});return}
+  await put('themes',uid(),{key,title:THEMES[key]?.n||key,status:'candidate',reasons:[reason],prio:PRIO[prio]??9,created:today(),checks:[]});
+}
+async function applySignal(sig){
+  const r=classify(sig);const t=today();
+  const base={title:sig.title||THEMES[sig.theme]?.n,detail:sig.detail||'',source:sig.source,channel:sig.channel||'',theme:sig.theme,extId:sig.extId||'',created:t,why:r.why,status:'open'};
+  if(r.basket==='now')await put('items',uid(),{...base,kind:'now',owner:'Смена',due:t});
+  else if(r.basket==='know')await put('items',uid(),{...base,kind:'know',status:'info'});
+  else{
+    if(r.fix||r.basket==='fix')await put('items',uid(),{...base,kind:'fix',owner:'Смена',due:sig.guestRisk?t:addD(t,3),needsPhoto:true,cause:sig.cause||''});
+    if(r.basket==='focus')await addCandidate(sig.source==='Дайджест или молния'?'digest':sig.theme,r.why.split(':')[0]+(sig.detail?': '+sig.detail:''),r.prio);
+  }
+  return r;
+}
+function closureState(th){
+  const req=th.strength==='weak'?3:2;const ch=(th.checks||[]);let streak=[];
+  for(let i=ch.length-1;i>=0;i--){if(ch[i].clean)streak.unshift(ch[i]);else break}
+  const days=new Set(streak.map(c=>c.d)).size;
+  return {req,clean:streak.length,days,done:streak.length>=req&&days>=2,viol:ch.filter(c=>!c.clean).length};
+}
+async function recordThemeCheck(th,clean,cause){
+  const checks=[...(th.checks||[]),{d:today(),crew,clean,cause:cause||''}];
+  let nt={...th,checks};const cs=closureState(nt);
+  if(cs.done){nt.status='closed';nt.closed=today()}
+  if(!clean)nt.repeats=(th.repeats||0)+1;
+  await put('themes',th.id,nt);
+  if(!clean)await put('items',uid(),{kind:'fix',title:th.title,theme:th.key,source:'Перепроверка фокуса',detail:'Повтор на перепроверке'+(cause?': '+cause.toLowerCase():''),created:today(),due:addD(today(),1),owner:'Смена',status:'open',needsPhoto:true,why:'Повтор в теме фокуса: ЛК пересматривает причину или действие'});
+}
+function capacity(){
+  const act=S.themes.filter(t=>t.activated);const from=addD(today(),-28);
+  const lam=act.filter(t=>t.activated>=from).length/4;
+  const closed=S.themes.filter(t=>t.status==='closed'&&t.activated&&t.closed);
+  const cyc=closed.length?closed.reduce((a,t)=>a+Math.max(1,diffD(t.activated,t.closed)),0)/closed.length:10;
+  const lim=S.config.redZone?5:(S.config.focusLimit||3);
+  return {lam,cyc,lim,cap:lim*7/cyc,measured:closed.length>0,n:act.filter(t=>t.activated>=from).length};
+}
+const rMeta=r=>[r.owner,r.where,r.deadline].filter(Boolean).join(' · ');
+const isCycle=r=>r.group==='cycle';
+function cyclesSoon(days){const lim=addD(today(),days);return S.routines.filter(r=>isCycle(r)&&routineState(r)!=='done'&&(r.cadence!=='once'||r.due<=lim)).sort((a,b)=>(a.due||'')<(b.due||'')?-1:1)}
+function cycleRow(r){const st=routineState(r);return `<div class="it"><div class="b"><div class="t">${esc(r.title)}</div><div class="m ${st==='overdue'?'red':''}">${esc(rMeta(r))}${r.due?' · срок '+esc(fmtD(r.due)):''}${st==='overdue'?' · просрочено':''}</div>${r.source?`<span class="why">${esc(r.source)}</span>`:''}</div>${st!=='done'?`<button class="btn" data-act="routine" data-id="${r.id}">Сделано</button>`:''}</div>`}
+function routineState(r){
+  const t=today();
+  if(r.cadence==='once')return r.lastDone?'done':(r.due<t?'overdue':r.due===t?'today':'later');
+  if(r.cadence==='daily'){if(r.lastDone===t)return 'done';const y=addD(t,-1);return (!r.lastDone||r.lastDone<y)?'overdue':'today'}
+  const d=parse(t);let back=(d.getDay()-r.weekday+7)%7;const occ=addD(t,-back);
+  if(r.lastDone&&r.lastDone>=occ)return 'done';return occ===t?'today':'overdue';
+}
+
+
+// ---------- экран: состояние вида ----------
+const app=document.getElementById('app');
+const openSet=new Set();
+let showAll=false,selDay=null,wstep=1,taskFilter=null;
+const SLOT={r1:'evening',r2:'close',r3:'close',r5:'day',r8:'day'};
+const SHORT={longord:'Долгие заказы',avail:'Доступность',exp:'Опытные'};
+const DOW=['вс','пн','вт','ср','чт','пт','сб'];
+const OPEN_DAYS=[1,2,3,4,5]; // Омега в БЦ работает 5/2
+const LK_DAY=[
+ {id:'summary',t:'10:30',ttl:'Сводка дня',sub:'разобрать «Входящие», глянуть пульс, 10 минут'},
+ {id:'walk',t:'10:40',ttl:'Обход по фокусу и журналы',sub:'темы недели; журналы здоровья и температур в MD Audit'},
+ {id:'tasks',t:'11:00',e:'12:00',ttl:'Окно задач',sub:'заказы, ответы в Pyrus, почта',slot:'orders'},
+ {id:'team',t:'14:30',e:'16:00',ttl:'Команда',sub:'1:1, обучение, наставники',slot:'people'},
+ {id:'acct',t:'16:00',e:'16:30',ttl:'Учёт',sub:'приходы, списания, часы',slot:'acct'},
+ {id:'handover',t:'16:30',ttl:'Пересменка с БЭ',sub:'итоги проверки, передать вечер, проверить поручения',slot:'handover'},
+ {id:'end',t:'17:30',e:'18:00',ttl:'Перед уходом',sub:'заказ мануфактуры до 19:30, за 48 часов',slot:'end'}];
+// смены ЛК за баром по дням недели: в продукте из графика Dodo IS, здесь демо
+const BAR={1:[],2:[['12:00','14:30']],3:[['09:00','10:30'],['12:00','14:30']],4:[['09:00','10:30'],['12:00','14:30']],5:[['12:00','16:00']]};
+const toMin=h=>{const[a,b]=String(h).split(':').map(Number);return a*60+(b||0)};
+const fromMin=m=>pad(Math.floor(m/60)%24)+':'+pad(m%60);
+const plan=()=>S.config.lkPlan||{};
+function slotTime(s){const o=plan()[s.id]||{};const t=o.t||s.t;const e=s.e?(o.t?fromMin(toMin(t)+toMin(s.e)-toMin(s.t)):s.e):null;return {t,e,changed:!!(o.t&&o.t!==s.t)}}
+const dlog=d=>S.daylog.find(x=>x.id===d)||{id:d,done:[],times:{}};
+const overlaps=(t,e,sh)=>{const a=toMin(t),b=e?toMin(e):a+10;return sh.some(([x,y])=>a<toMin(y)&&b>toMin(x))};
+let planEdit=false;
+const TIMES=[...Array(56)].map((_,i)=>fromMin(7*60+i*15)); // 07:00–20:45
+const timeSel=(attr,id,val,label,blank)=>`<select ${attr}="${id}" aria-label="Время: ${esc(label)}">${blank?`<option value="" ${val?'':'selected'}>в блоке</option>`:''}${[...new Set([...TIMES,...(val?[val]:[])])].sort().map(x=>`<option ${x===val?'selected':''}>${x}</option>`).join('')}</select>`;
+const SLOTMAP={r7:'orders',r10:'orders',r11:'orders',c4:'orders',c6:'orders',r4:'acct',r6:'people'};
+function tagOf(r){if(r.tpl==='digest')return 'Из дайджеста';if(r.source==='Договорённость на 1:1')return 'Из 1:1';const T={r7:'Заказ EWL до 12:00',r10:'EWL: график поставок',r11:'Заказ «Гудвин»',r4:'Часы: до воскресенья',r6:'Документы'};if(T[r.id])return T[r.id];const t=r.title||'';
+  if(t.startsWith('1:1'))return '1:1';if(t.startsWith('ИПР'))return 'ИПР';if(t.startsWith('Дроп'))return 'Запуск дропа';if(/тренинг|обучен/i.test(t))return 'Обучение';return 'Событие'}
+function dayEvents(d){
+  const ev=dayItems(d).map(r=>({r,slot:SLOTMAP[r.id]||(isCycle(r)?(r.title.startsWith('Дроп')&&!/обучить/i.test(r.title)?'orders':'people'):'orders'),tag:tagOf(r)}));
+  const dd=parse(d);
+  if(dd.getDay()===5)ev.push({slot:'orders',tag:'Раз в неделю',r:{id:'pack',title:'Пакет недели и план следующей, 45 минут',where:'вкладка «Неделя»'},go:'week'});
+  return ev.concat(extraEvents(d));
+}
+const fmtV=v=>String(Math.round(v*10)/10).replace('.',',');
+const dow=s=>parse(s).getDay();
+
+// ---------- кусочки разметки ----------
+function zone(title,cnt,body,link){return `<section class="zone"><div class="zh"><h2>${title}</h2>${cnt!=null&&cnt!==''?`<span class="cnt">${cnt}</span>`:''}${link||''}</div>${body}</section>`}
+const list=inner=>`<div class="list">${inner}</div>`;
+const empty=t=>`<div class="list"><p class="empty">${t}</p></div>`;
+function row(o){
+  const op=openSet.has(o.id);
+  const acts=(o.acts||[]).map(a=>`<button class="btn ${o.quiet&&a[3]==='pri'?'soft':(a[3]||'')}" data-act="${a[0]}" data-id="${esc(a[1])}">${a[2]}</button>`).join('');
+  return `<div class="row"><span class="dot ${o.dot||''}"></span><button class="main" data-act="toggle" data-id="${esc(o.id)}" aria-expanded="${op}"><span class="ttl">${o.pre||''}${esc(o.title)}</span>${o.sub?`<span class="sub ${o.subc||''}">${esc(o.sub)}</span>`:''}</button><div class="acts">${acts}</div>${op&&o.det?`<div class="det">${o.det}</div>`:''}${o.extra||''}</div>`;
+}
+function sparkSvg(m){
+  const st=metricState(m),c=METRICS[m.id],v=(st.v||[]).slice(-14);if(v.length<2)return '';
+  const xs=v.map(x=>x.v),mx=Math.max(...xs,c.target),mn=Math.min(...xs,c.target),k=(mx-mn)||1;
+  const P=(x,i)=>`${(i/(v.length-1)*100).toFixed(1)},${(16-(x-mn)/k*14).toFixed(1)}`;
+  const ty=(16-(c.target-mn)/k*14).toFixed(1),col=st.s==='red'?'var(--red)':st.s==='drift'?'var(--amber)':'var(--gray)';
+  return `<svg viewBox="0 0 100 18" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="100" y1="${ty}" y2="${ty}" stroke="var(--line)" stroke-dasharray="3 3"/><polyline fill="none" stroke="${col}" stroke-width="1.6" vector-effect="non-scaling-stroke" points="${xs.map(P).join(' ')}"/></svg>`;
+}
+
+// ---------- бизнес-логика экрана ----------
+function decisionsBase(){
+  const out=[],t=today();
+  S.themes.filter(th=>th.status==='active'&&th.repeats).forEach(th=>out.push({id:'th:'+th.id,prio:0,dot:'red',title:th.title+': повтор после действия',sub:`Повторов ${th.repeats}. Действие не сработало, нужно сильнее`,acts:[['edit',th.id,'Изменить действие','pri']],det:esc('Сейчас: '+(th.action||'не задано'))}));
+  S.metrics.forEach(m=>{const st=metricState(m),c=METRICS[m.id];if(!c)return;
+    if(st.s==='drift'&&(S.config.snooze||{})[m.id]!==t&&!S.themes.some(x=>x.key===m.id&&x.status!=='closed'))
+      out.push({id:'m:'+m.id,prio:1,dot:'amber',title:`${c.n}: ${fmtV(st.last.v)}${c.u} третий день`,sub:`Цель ${c.bad==='up'?'ниже':'выше'} ${c.target}${c.u}. Один день был бы шумом, три уже сигнал`,acts:[['toFocus',m.id,'В фокус недели','pri'],['snooze',m.id,'Не сейчас']]});});
+  S.items.filter(x=>x.kind==='fix'&&x.status==='done').forEach(x=>out.push({id:x.id,prio:2,dot:'blue',title:'Принять: '+x.title,sub:x.detail||'',sub:(x.detail?x.detail+' · ':'')+'приёмка фото в MD Audit',acts:[['accept',x.id,'Принять','pri'],['return',x.id,'Вернуть']],det:esc([x.source,'фото в MD Audit',x.why].filter(Boolean).join(' · '))}));
+  S.routines.filter(r=>r.owner==='ЛК'&&r.cadence!=='daily'&&routineState(r)==='overdue').forEach(r=>out.push({id:r.id,prio:isCycle(r)?3:4,dot:'red',title:r.title,sub:'Просрочено'+(r.due?' с '+fmtD(r.due):''),subc:'red',acts:[['routine',r.id,'Сделано','pri']].concat(r.cadence==='once'?[['postpone',r.id,'+3 дня']]:[]),det:esc([r.where,r.deadline,r.source].filter(Boolean).join(' · '))}));
+  return out.sort((a,b)=>a.prio-b.prio);
+}
+function dayItems(d){
+  const t=today();
+  return S.routines.filter(r=>(r.owner==='ЛК'||isCycle(r))&&r.cadence!=='daily').filter(r=>{
+    if(tplOf(r)==='rev'||r.accepted===false||r.owner==='БЭ'||RULE_REPLACED.includes(r.id))return false;
+    if(r.cadence==='once')return planDay(r)===d&&(!r.lastDone||r.lastDone===d||r.window);
+    if(r.cadence==='weekly'){if(r.weekday!==dow(d))return false;return d!==t||routineState(r)!=='done'}
+    return false;});
+}
+function decCount(){return decisions().length}
+
+// ---------- ЛК: Сегодня ----------
+function vToday(){
+  const ds=decisions(),shown=showAll?ds:ds.slice(0,5);
+  let h=pulse();
+  h+=zone('Входящие',ds.length||'',ds.length?list(shown.map((o,i)=>row({...o,quiet:i>0})).join('')+(ds.length>5?`<button class="more" data-act="showAll">${showAll?'Свернуть':'Ещё '+(ds.length-5)}</button>`:'')):empty('Входящие разобраны. Смена справляется сама.'));
+  h+=weekZone()+shiftZone()+focusZone();
+  return h;
+}
+function pulse(){
+  const ms=['longord','avail','exp'].map(k=>S.metrics.find(m=>m.id===k)).filter(Boolean);
+  if(!ms.length)return '';
+  const last=ms.map(m=>metricState(m).last).filter(Boolean).map(x=>x.d).sort().pop();
+  return `<div class="pulse">${ms.map(m=>{const st=metricState(m),c=METRICS[m.id];const s=st.s==='red'?['red','красная зона']:st.s==='drift'?['amber','3 дня вне цели']:['green','в норме'];
+    return `<div class="pc"><div class="l">${SHORT[m.id]}</div><div class="v">${st.last?fmtV(st.last.v)+c.u:'нет'}</div><div class="s ${s[0]}">${s[1]}</div>${sparkSvg(m)}</div>`}).join('')}</div><p class="fresh">Метрики Dodo IS за ${last?fmtD(last):'нет данных'}</p>`;
+}
+function shiftZone(){
+  const now=S.items.filter(x=>x.kind==='now'&&x.status==='open');
+  const fix=S.items.filter(x=>x.kind==='fix'&&x.status==='open');
+  const beOver=S.routines.filter(r=>r.owner==='БЭ'&&routineState(r)==='overdue');
+  const parts=[now.length?`горит ${now.length}`:'',fix.length?`исправлений ${fix.length}`:'',beOver.length?`просрочено ${beOver.length}`:''].filter(Boolean);
+  const op=openSet.has('shift');
+  const head=`<div class="row"><span class="dot ${now.length?'red':'green'}"></span><button class="main" data-act="toggle" data-id="shift" aria-expanded="${op}"><span class="ttl">${parts.length?parts.join(', ').replace(/^./,c=>c.toUpperCase()):'Справляется сама'}</span><span class="sub">${parts.length?'Это задачи смены, не твои. Подключайся, только если не успевают':'Ничего не требует твоего внимания'}</span></button><div class="acts">${parts.length?`<button class="btn" data-act="toggle" data-id="shift">${op?'Свернуть':'Посмотреть'}</button>`:''}</div></div>`;
+  const body=op?now.map(x=>row({id:x.id,dot:'red',title:x.title,sub:[x.source,x.detail].filter(Boolean).join(' · '),acts:[['doneNow',x.id,'Решено']],det:esc(x.why||'')})).join('')+fix.map(x=>row({id:x.id,dot:'gray',title:'Исправить: '+x.title,sub:(x.detail?x.detail+' · ':'')+'срок '+fmtD(x.due)})).join(''):'';
+  return zone('На смене · решает БЭ',null,list(head+body));
+}
+let winStart=null;
+const K=1; // пикселей на минуту
+const fmtDur=m=>{const h=Math.floor(m/60),r=m%60;return (h?h+' ч':'')+(h&&r?' ':'')+(r?r+' мин':'')};
+const MONTHS=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const DOWF=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+function moveDay(n){const t=today();selDay=addD(selDay||t,n);if(!winStart)winStart=t;
+  if(selDay<winStart)winStart=addD(winStart,-7);if(selDay>addD(winStart,6))winStart=addD(winStart,7);render()}
+function weekZone(){
+  const t=today();if(!selDay)selDay=t;if(!winStart)winStart=t;
+  if(selDay<winStart||selDay>addD(winStart,6))winStart=selDay;
+  const days=[...Array(7)].map((_,i)=>addD(winStart,i));
+  const cells=days.map(d=>{const off=!OPEN_DAYS.includes(dow(d));const n=off?0:dayEvents(d).length;return `<button class="day ${d===t?'today':''} ${off?'off':''}" data-act="day" data-id="${d}" aria-pressed="${d===selDay}"><span class="w">${d===t?'сегодня':DOW[dow(d)]}</span><span class="d">${parse(d).getDate()}</span><span class="n">${off?'вых.':n?n+' соб.':''}</span></button>`}).join('');
+  const sd=parse(selDay);
+  const nav=`<div class="dnav"><button class="arr" data-act="dayWin" data-id="-7" aria-label="Предыдущая неделя">‹</button><div class="days">${cells}</div><button class="arr" data-act="dayWin" data-id="7" aria-label="Следующая неделя">›</button></div>
+  <div class="dhead"><button class="arr sm" data-act="dayStep" data-id="-1" aria-label="Предыдущий день">‹</button><b>${DOWF[sd.getDay()]}, ${sd.getDate()} ${MONTHS[sd.getMonth()]}</b><button class="arr sm" data-act="dayStep" data-id="1" aria-label="Следующий день">›</button>${selDay!==t?'<button class="link" data-act="dayToday">к сегодня</button>':''}</div>`;
+  if(!OPEN_DAYS.includes(dow(selDay)))return zone('Мой день',null,list(`${nav}<p class="empty">Выходной: кофейня в бизнес-центре закрыта.</p>`));
+  const log0=dlog(selDay),log={...log0,times:{...Object.fromEntries(S.routines.filter(r=>r.planned===selDay&&r.ptime).map(r=>[r.id,r.ptime])),...(log0.times||{})}},sh=(BAR[dow(selDay)]||[]).map(([x,y])=>[toMin(x),toMin(y)]),canTick=selDay<=t,ed=planEdit;
+  const ev=dayEvents(selDay);let total=0,done=0;const blocks=[];
+  const evHtml=(e,own)=>{const r0=S.routines.find(x=>x.id===e.r.id);const isD=e.card?e.done:r0&&(routineState(r0)==='done'||r0.lastDone===selDay||r0.proofState==='sent'||r0.proofState==='accepted');const cid=e.card||(r0&&r0.id);total++;if(isD)done++;
+    const tm=ed&&r0?timeSel('data-evtime',e.r.id,own?fromMin(own):'',e.r.title,true):(own?`<time>${fromMin(own)}</time>`:'');
+    const tp=r0&&tplOf(r0),rich=e.card||(r0&&(['oneone','ipr','digest','rev'].includes(tp)||r0.proof));
+    const btn=e.go?`<button class="btn" data-act="gotoPlan">Открыть</button>`:rich&&!ed?`<button class="btn soft" data-act="card" data-id="${cid}">${isD?'Открыть':tp==='oneone'?'Провести':'Открыть'}</button>`:r0&&canTick&&!ed?`<button class="chk ${isD?'on':''}" data-act="evDone" data-id="${e.r.id}" aria-label="Отметить: ${esc(e.r.title)}" aria-pressed="${!!isD}">✓</button>`:'';
+    return `<div class="tev ${isD?'done':''}"><div class="tbm">${tm}${e.r.title.startsWith(e.tag)?'':`<span class="tag">${esc(e.tag)}</span>`}${cid?`<button class="lnk ttl" data-act="card" data-id="${cid}">${esc(e.r.title)}</button>`:`<span class="ttl">${esc(e.r.title)}</span>`}${e.r.where?`<span class="sub">${esc(e.r.where)}</span>`:''}${r0&&r0.proofState==='returned'?'<span class="sub red">фото вернули</span>':''}${r0&&r0.proofState==='sent'?'<span class="sub">фото на проверке у '+esc(r0.reviewer)+'</span>':''}</div>${btn}</div>`};
+  const used=new Set();
+  LK_DAY.forEach(s=>{const st=slotTime(s),a=toMin(st.t),b=st.e?toMin(st.e):a+10,isD=log.done.includes(s.id);total++;if(isD)done++;
+    const inner=ev.filter(e=>s.slot&&e.slot===s.slot).filter(e=>{const o=log.times[e.r.id];return !o||(toMin(o)>=a&&toMin(o)<b)})
+      .sort((x,y)=>toMin(log.times[x.r.id]||'00:00')-toMin(log.times[y.r.id]||'00:00'));
+    inner.forEach(e=>used.add(e));
+    const warn=sh.some(([x,y])=>a<y&&b>x);
+    const tm=ed?timeSel('data-plan',s.id,st.t,s.ttl,false):`<time>${st.t}${st.e?'–'+st.e:''}</time>`;
+    const chk=canTick&&!ed?`<button class="chk ${isD?'on':''}" data-act="dayDone" data-id="${s.id}" aria-label="${isD?'Снять отметку':'Отметить выполненным'}: ${esc(s.ttl)}" aria-pressed="${isD}">✓</button>`:'';
+    blocks.push({a,b,k:1,h:`<div class="tbh ${isD?'done':''}"><div class="tbm">${tm}<span class="ttl">${esc(s.ttl)}</span><span class="sub">${esc(s.sub)}${st.changed?' · своё время':''}</span>${warn?'<span class="sub warn">Пересекается со сменой за баром: сдвинь</span>':''}</div>${chk}</div>${inner.map(e=>evHtml(e,log.times[e.r.id]?toMin(log.times[e.r.id]):0)).join('')}`,cls:'it'});
+  });
+  ev.filter(e=>!used.has(e)).forEach(e=>{const o=log.times[e.r.id]?toMin(log.times[e.r.id]):12*60;blocks.push({a:o,b:o+15,k:1,h:evHtml(e,o),cls:'it solo'})});
+  // смены за баром: куски, не занятые делами
+  const busy=blocks.map(x=>[x.a,x.b]);
+  sh.forEach(([x,y],bi)=>{let segs=[[x,y]];busy.forEach(([p,q])=>{segs=segs.flatMap(([u,v])=>q<=u||p>=v?[[u,v]]:[[u,Math.min(v,p)],[Math.max(u,q),v]].filter(([m,n])=>n-m>0))});
+    segs.filter(([u,v])=>v-u>=10).forEach(([u,v],i)=>blocks.push({a:u,b:v,k:0,cls:'bar',h:`<div class="tbm"><span class="ttl">${i?'Снова за баром':'Смена за баром'}</span><span class="sub">${fromMin(x)}–${fromMin(y)} · из графика Dodo IS</span></div><span class="lockic">график</span>`}))});
+  const all=[...busy,...sh];
+  const first=Math.min(...all.map(x=>x[0])),last=Math.max(...all.map(x=>x[1]));
+  const S0=Math.min(7*60,Math.floor(first/60)*60),E0=Math.ceil(last/60)*60;
+  // свободное время
+  const cov=[...blocks.map(x=>[x.a,x.b]),...sh].sort((p,q)=>p[0]-q[0]);let cur=S0;const gaps=[];
+  cov.forEach(([p,q])=>{if(p>cur)gaps.push([cur,p]);cur=Math.max(cur,q)});if(E0>cur)gaps.push([cur,E0]);
+  gaps.forEach(([u,v])=>{const m=v-u;const lead=u===S0;const tail=v===E0&&u>=last;
+    blocks.push(m>=15&&!tail?{a:u,b:v,k:-1,cls:'gap',st:`height:${Math.max(26,m*K)}px`,h:`<span>${lead?'до первого дела':'свободно'} · ${fmtDur(m)}</span>`}:{a:u,b:v,k:-1,cls:'sp',st:`height:${m*K}px`,h:''})});
+  blocks.sort((x,y)=>x.a-y.a||x.k-y.k);
+  const now=new Date(),nm=now.getHours()*60+now.getMinutes();
+  const col=blocks.map(x=>`<div class="tb ${x.cls}" data-t="${x.a}" data-e="${x.b}" style="${x.st||`min-height:${Math.max(0,(x.b-x.a)*K)}px`}">${x.h}</div>`).join('');
+  const editBar=ed?`<div class="note">Время пунктов шаблона меняется на все дни. Время подсвеченных событий только на этот день. Смены за баром приходят из графика Dodo IS.<div style="margin-top:8px"><button class="btn" data-act="planReset">Вернуть стандарт</button></div></div>`:'';
+  const head=`<span class="cnt">${canTick?`сделано ${done} из ${total}`:''}</span>${ed?'':'<button class="link plus" data-act="quickAdd" aria-label="Добавить дело в день">+ Дело</button>'}<button class="link" data-act="planEdit">${ed?'Готово':'Настроить'}</button>`;
+  return zone('Мой день',null,list(`${nav}${editBar}<div class="tlv ${ed?'edit':''}" data-s="${S0}" data-e="${E0}" data-bars="${sh.map(x=>x.join('-')).join(',')}" ${selDay===t&&nm>=S0&&nm<=E0?`data-now="${nm}"`:''}><div class="tgrid" aria-hidden="true"></div><div class="tcol">${col}</div></div>`),head);
+}
+function layoutTimeline(){
+  document.querySelectorAll('.tlv').forEach(v=>{
+    const col=v.querySelector('.tcol'),g=v.querySelector('.tgrid'),S0=+v.dataset.s,E0=+v.dataset.e,off=col.offsetTop;
+    const an=[[S0,0]];const add=(t,y)=>{const l=an[an.length-1];if(t>l[0]&&y>=l[1])an.push([t,y])};
+    col.querySelectorAll(':scope>.tb').forEach(b=>{add(+b.dataset.t,b.offsetTop);add(+b.dataset.e,b.offsetTop+b.offsetHeight)});
+    add(E0,col.offsetHeight);
+    const f=t=>{for(let i=1;i<an.length;i++){const[a,ya]=an[i-1],[b,yb]=an[i];if(t<=b)return off+ya+(yb-ya)*(t-a)/((b-a)||1)}return off+an[an.length-1][1]};
+    let h='';for(let H=S0;H<=E0;H+=60){const y=f(H);h+=`<i class="hline" style="top:${y}px"></i><span class="hl" style="top:${y}px">${fromMin(H)}</span>`}
+    (v.dataset.bars||'').split(',').filter(Boolean).forEach(x=>{const[a,b]=x.split('-').map(Number);h+=`<i class="bstrip" style="top:${f(a)}px;height:${f(b)-f(a)}px" title="Смена за баром"></i>`});
+    if(v.dataset.now)h+=`<i class="nowl" style="top:${f(+v.dataset.now)}px"></i>`;
+    g.innerHTML=h;
+  });
+}
+function focusZone(){
+  const act=S.themes.filter(x=>x.status==='active'),cand=S.themes.filter(x=>x.status==='candidate'),lim=S.config.redZone?5:(S.config.focusLimit||3);
+  const rows=act.map(th=>{const cs=closureState(th);const pips=`<span class="pips" aria-label="чисто ${cs.clean} из ${cs.req}">${[...Array(cs.req)].map((_,i)=>`<i class="${i<cs.clean?'f':''}"></i>`).join('')}</span>`;
+    return row({id:'f:'+th.id,dot:'none',pre:pips,title:th.title,sub:`проверка ${THEMES[th.key]?.risk||''}`,det:esc((th.line?'Пятиминутка: '+th.line+'. ':'')+'Действие: '+(th.action||'')+'. Закрыта после '+cs.req+' чистых проверок подряд в разные дни.')})}).join('');
+  const link=cand.length?`<button class="link" data-act="gotoWeek">Кандидатов ${cand.length} →</button>`:'';
+  return zone('Фокус недели',`${act.length} из ${lim}`,act.length?list(rows):empty('Фокус не выбран. Выбери до трёх тем в пакете недели.'),link);
+}
+
+// ---------- ЛК: Неделя, по шагам ----------
+const STEPS=['Приёмка и повторы','Выбрать фокус','Как работаем с темами','План следующей недели'];
+function vWeek(){
+  let h=`<div class="steps">${STEPS.map((s,i)=>`<button data-act="wgo" data-id="${i+1}" class="${i<wstep?'done':''}" aria-label="Шаг ${i+1}: ${s}"></button>`).join('')}</div><p class="stepinfo">Пакет недели · шаг ${wstep} из 4 · около 45 минут в пятницу</p>`;
+  h+=`<h2 class="steph">${STEPS[wstep-1]}</h2>`+[w1,w2,w3,w4][wstep-1]();
+  h+=`<div class="nav">${wstep>1?'<button class="btn" data-act="wprev">Назад</button>':''}${wstep<4?'<button class="btn pri" data-act="wnext">Дальше</button>':''}</div>`;
+  return h;
+}
+function w1(){
+  const ds=decisions().filter(o=>o.prio===0||o.prio===2);
+  return `<p class="stephint">Сначала закрой хвосты прошлой недели: прими исправления и пересмотри темы с повторами.</p>`+(ds.length?list(ds.map(row).join('')):empty('Нечего принимать, повторов нет.'));
+}
+function w2(){
+  const c=capacity(),act=S.themes.filter(t=>t.status==='active').length,free=Math.max(0,c.lim-act);
+  const cand=S.themes.filter(t=>t.status==='candidate').sort((a,b)=>(a.prio??9)-(b.prio??9));
+  const drift=S.metrics.filter(m=>metricState(m).s==='drift'&&!S.themes.some(t=>t.key===m.id&&t.status!=='closed'));
+  const over=c.lam>c.cap;
+  let h=`<p class="stephint">Порядок по правилу: безопасность, внешняя проверка, повтор, метрика, новый стандарт.</p>`;
+  h+=list(`<div class="note"><b style="color:var(--ink)">Свободно мест: ${free} из ${c.lim}</b>${S.config.redZone?' · красная зона':''}<div class="meter"><i style="width:${act/c.lim*100}%"></i></div></div>${over?`<div class="note warn" style="border-top:1px solid var(--line)">Тем приходит ${fmtV(c.lam)} в неделю, закрывается ${fmtV(c.cap)}. Очередь будет расти: бери меньше или усиливай действия.</div>`:''}`);
+  h+='<div style="height:12px"></div>';
+  const rows=cand.map(th=>{const on=sel.has(th.id);return row({id:'c:'+th.id,dot:on?'blue':'gray',title:th.title,sub:(th.reasons||[])[0]||'',acts:[['pick',th.id,on?'Выбрана':'Выбрать',on?'on':'']],det:esc((th.reasons||[]).join(' · '))})}).join('')
+    +drift.map(m=>row({id:'d:'+m.id,dot:'amber',title:METRICS[m.id].n+': 3 дня вне цели',sub:'ещё не кандидат',acts:[['toFocus',m.id,'Добавить']]})).join('');
+  return h+(rows?list(rows):empty('Кандидатов нет.'));
+}
+function w3(){
+  const picked=S.themes.filter(t=>sel.has(t.id));
+  if(!picked.length)return `<p class="stephint">Новых тем нет: фокус остаётся прежним. Можно идти дальше.</p>`;
+  return `<p class="stephint">Одна строка для пятиминутки и одно действие. Сильное действие меняет процесс или инвентарь и закрывается быстрее.</p>`+list(picked.map(th=>{const d=drafts[th.id]||(drafts[th.id]={line:'',action:THEMES[th.key]?.strong||'',strength:'strong',owner:'Анна Соколова'});
+    return `<div class="row"><span class="dot blue"></span><div><span class="ttl">${esc(th.title)}</span><span class="sub">проверка ${esc(THEMES[th.key]?.risk||'')}</span></div><div class="form">
+      <div><label class="f" for="l-${th.id}">Строка для пятиминутки</label><input type="text" id="l-${th.id}" data-d="${th.id}" data-k="line" value="${esc(d.line)}" placeholder="Например: утром на молоке самый опытный"></div>
+      <div><label class="f" for="a-${th.id}">Действие</label><input type="text" id="a-${th.id}" data-d="${th.id}" data-k="action" value="${esc(d.action)}"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ${d.strength==='strong'?'on':''}" data-act="str" data-id="${th.id}" data-v="strong">Сильное: 2 проверки</button><button class="btn ${d.strength==='weak'?'on':''}" data-act="str" data-id="${th.id}" data-v="weak">Слабое: 3 проверки</button></div>
+      <div><label class="f" for="o-${th.id}">Кто ведёт</label><select id="o-${th.id}" data-d="${th.id}" data-k="owner">${TEAM.map(n=>`<option ${n===d.owner?'selected':''}>${esc(n)}</option>`).join('')}</select></div></div></div>`}).join(''));
+}
+function w4(){
+  const cs=cyclesSoon(7);
+  let h=`<p class="stephint">Поставь время циклам и шагам запусков сейчас, пока неделю не заняли пожары. Потом отправь фокус команде.</p>`;
+  h+=cs.length?list(cs.map(r=>row({id:'k:'+r.id,dot:routineState(r)==='overdue'?'red':'blue',title:r.title,sub:`${r.owner} · срок ${fmtD(r.due)}`,subc:routineState(r)==='overdue'?'red':'',acts:[['postpone',r.id,'+3 дня']],det:esc([r.where,r.deadline].filter(Boolean).join(' · '))})).join('')):empty('Циклов на неделе нет.');
+  h+='<div style="height:12px"></div>';
+  const sent=S.config.lastPack===today();
+  h+=list(`<pre class="msg" id="msg">${esc(teamMsg(true))}</pre>`);
+  h+=`<div class="nav"><button class="btn" data-act="copy">Скопировать для чата</button><button class="btn pri" data-act="send" ${sent&&!sel.size?'disabled':''}>${sent&&!sel.size?'Пакет отправлен':'Отправить пакет'}</button></div>`;
+  return h;
+}
+function teamMsg(preview){
+  const act=S.themes.filter(t=>t.status==='active').map(t=>({title:t.title,line:t.line||t.action}));
+  if(preview)S.themes.filter(t=>sel.has(t.id)).forEach(t=>act.push({title:t.title,line:(drafts[t.id]||{}).line||(drafts[t.id]||{}).action||''}));
+  return 'Фокус недели с '+fmtD(today())+':\n'+(act.map((t,i)=>`${i+1}) ${t.title}: ${t.line||''}`).join('\n')||'без изменений')+'\nПроверяем это на пересменке. Спасибо!';
+}
+
+// ---------- ЛК: Все задачи ----------
+function vAll(){
+  const g=k=>S.items.filter(x=>x.kind===k);
+  const st={open:'открыта',done:'ждёт приёмки',accepted:'принята',info:'для сведения'};
+  const cats=[['plan','Мои по дням',S.routines.filter(x=>x.window&&!doneR(x)&&x.accepted!==false&&(x.assignee?x.assignee===ME:x.owner!=='БЭ')).length],['mine','Поручено',S.routines.filter(r=>r.assignee&&r.assignee!==ME&&!doneR(r)).length],['now','Сейчас',g('now').filter(x=>x.status==='open').length],['focus','Фокус',S.themes.filter(t=>t.status!=='closed').length],['fix','Исправления',g('fix').filter(x=>x.status!=='accepted').length],['cycle','Циклы',S.routines.filter(r=>isCycle(r)&&routineState(r)!=='done').length],['routine','Рутина',S.routines.filter(r=>!isCycle(r)).length],['know','Знать',g('know').length]];
+  if(!taskFilter)taskFilter=(cats.find(c=>c[2])||cats[0])[0];
+  let h=`<div class="chips" role="tablist">${cats.map(c=>`<button class="chip" data-act="filt" data-id="${c[0]}" aria-pressed="${taskFilter===c[0]}">${c[1]}<span class="c">${c[2]}</span></button>`).join('')}</div>`;
+  const it=x=>row({id:'a:'+x.id,dot:x.status==='open'?(x.kind==='now'?'red':'gray'):x.status==='done'?'blue':'none',title:x.title,sub:[st[x.status]||x.status,x.due&&x.status==='open'?'срок '+fmtD(x.due):'',x.channel].filter(Boolean).join(' · '),det:esc([x.source,x.detail,x.why].filter(Boolean).join(' · '))});
+  const rt=r=>{const s=routineState(r);return row({id:'a:'+r.id,dot:s==='overdue'?'red':s==='done'?'green':'gray',title:r.title,sub:[r.owner,{done:'сделано',today:'сегодня',overdue:'просрочено',later:r.due?'срок '+fmtD(r.due):'позже'}[s]].join(' · '),subc:s==='overdue'?'red':'',acts:s!=='done'?[['routine',r.id,'Сделано']]:[],det:esc([r.where,r.deadline,r.source].filter(Boolean).join(' · '))})};
+  let rows='';
+  if(taskFilter==='mine'){h+=delegatedHtml();return h}
+  if(taskFilter==='plan'){h+=plannedHtml();return h}
+  if(taskFilter==='now')rows=g('now').map(it).join('');
+  if(taskFilter==='fix')rows=g('fix').map(it).join('');
+  if(taskFilter==='know')rows=g('know').map(it).join('');
+  if(taskFilter==='cycle')rows=S.routines.filter(isCycle).sort((a,b)=>(a.due||'')<(b.due||'')?-1:1).map(rt).join('');
+  if(taskFilter==='routine')rows=S.routines.filter(r=>!isCycle(r)).map(rt).join('');
+  if(taskFilter==='focus')rows=S.themes.slice().sort((a,b)=>({active:0,candidate:1,closed:2}[a.status]-({active:0,candidate:1,closed:2}[b.status]))).map(th=>{const cs=closureState(th);return row({id:'a:'+th.id,dot:th.status==='active'?'blue':th.status==='candidate'?'gray':'green',title:th.title,sub:th.status==='active'?`в работе · чисто ${cs.clean} из ${cs.req}`:th.status==='candidate'?'кандидат':'закрыта '+fmtD(th.closed),det:esc((th.reasons||[]).join(' · '))})}).join('');
+  h+=rows?list(rows):empty('Пусто');
+  h+=`<p class="fresh" style="margin-top:12px">Здесь видно всё. Реагировать нужно только на «Входящие».</p>`;
+  return h;
+}
+
+// ---------- Настройки ----------
+function vSet(){
+  const from=addD(today(),-7),cnt={};S.items.filter(x=>x.created>=from).forEach(x=>{const c=x.channel||'не указан';cnt[c]=(cnt[c]||0)+1});
+  const ent=Object.entries(cnt).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...ent.map(e=>e[1]));
+  let h=rhythmZone()+importZone()+zone('Режим',null,list(`<div class="row"><span class="dot none"></span><label class="ck" for="rz"><input type="checkbox" id="rz" ${S.config.redZone?'checked':''}> Красная зона или неделя после аудита: лимит фокуса 5 тем</label></div>`));
+  h+=zone('Откуда приходят сигналы','7 дней',ent.length?`<div class="list bars">${ent.map(([c,n])=>`<div class="row"><div><span class="ttl">${esc(c)}</span><div class="barv" style="width:${n/mx*100}%"></div></div><b>${n}</b></div>`).join('')}</div>`:empty('Пока нет данных'));
+  h+=zone('Правила',null,list(`<p class="note">Срочное (безопасность гостя, недопустимое, стоп, невыход, недовоз, тикет на сегодня, день в красной зоне) идёт смене в «Сейчас». Внешняя проверка и повтор за 4 недели дают исправление и кандидата в фокус. Метрика вне цели 3 дня подряд даёт кандидата. Фокус до 3 тем, в красной зоне до 5. Тема закрыта после 2 чистых проверок подряд в разные дни, после слабого действия после 3. Циклы (1:1, ИПР, шаги дропа) идут отдельным блоком и не смешиваются с рутиной.</p>`));
+  h+=zone('Демо',null,list(`<div class="row"><span class="dot none"></span><div><span class="ttl">Прототип на демо-данных Омега Плаза</span><span class="sub">Даты считаются от сегодняшнего дня. Всё, что нажато, сбрасывается при перезагрузке страницы. Замеры задач хранятся в этом браузере отдельно.</span></div><div class="acts"><button class="btn" data-act="resetDemo">Сбросить демо</button></div></div>`));
+  return h;
+}
+
+// ---------- БЭ: смена по времени ----------
+function vShift(){
+  const t=today();
+  const act=S.themes.filter(x=>x.status==='active');
+  const now=S.items.filter(x=>x.kind==='now'&&x.status==='open');
+  const fix=S.items.filter(x=>x.kind==='fix'&&x.status==='open');
+  const be=S.routines.filter(r=>r.owner==='БЭ'&&!isCycle(r)&&!r.window);
+  const beW=S.routines.filter(r=>r.owner==='БЭ'&&r.window&&r.planned&&r.planned<=t&&!['sent','accepted'].includes(r.proofState)&&!(r.lastDone&&!r.proof));
+  const beC=S.routines.filter(r=>r.owner==='БЭ'&&isCycle(r)&&routineState(r)!=='done'&&r.due<=addD(t,3));
+  const todo=be.filter(r=>['today','overdue'].includes(routineState(r)));
+  const done=be.filter(r=>routineState(r)==='done'&&r.lastDone===t);
+  const lastZ=k=>(S.zones.find(z=>z.id===k)||{}).last||'';
+  const rot=ROTATION.filter(k=>!act.some(a=>a.key===k)).sort((a,b)=>lastZ(a)<lastZ(b)?-1:1).slice(0,Math.max(2,5-act.length));
+  const checked=S.zones.some(z=>z.last===t)||act.some(a=>(a.checks||[]).some(c=>c.d===t));
+  const bl=dlog(t),bd=k=>bl.done.includes(k);
+  const total=todo.length+done.length+fix.length+3,dn=done.length+(checked?1:0)+(bd('be:open')?1:0)+(bd('be:close')?1:0);
+  const ckRow=(k,title,sub)=>row({id:'s:'+k,dot:bd(k)?'green':'gray',title:(bd(k)?'✓ ':'')+title,sub,acts:[['beDay',k,bd(k)?'Снять':'Сделано']]});
+  const rr=r=>row({id:'s:'+r.id,dot:routineState(r)==='overdue'?'red':'gray',title:r.title,sub:[r.where,r.deadline].filter(Boolean).join(' · '),subc:'',acts:[['routine',r.id,'Сделано']]});
+  let h=`<div class="prog"><select id="crew" aria-label="Кто на смене">${TEAM.map(n=>`<option ${n===crew?'selected':''}>${esc(n)}</option>`).join('')}</select><span>Сделано ${dn} из ${total}</span></div>`;
+  if(now.length)h+=zone('Сейчас',now.length,list(now.map((x,i)=>row({id:'s:'+x.id,dot:'red',title:x.title,sub:x.detail||x.source,quiet:i>0,acts:[['doneNow',x.id,'Решено','pri']]})).join('')));
+  const inSlot=k=>todo.filter(r=>SLOT[r.id]===k),dayT=todo.filter(r=>!SLOT[r.id]||SLOT[r.id]==='day');
+  const five=act.length?row({id:'five',dot:'blue',title:'Пятиминутка: '+act.length+' '+(act.length===1?'тема':'темы'),sub:'Прочитать команде на открытии и на пересменке',det:`<ol class="lines">${act.map(a=>`<li><b>${esc(a.title)}.</b> ${esc(a.line||a.action||'')}</li>`).join('')}</ol>`}):'';
+  const gap='<div style="height:22px"></div>';
+  h+=`<div class="slot"><h2>Открытие</h2><time>07:30–08:00</time></div>`+list(ckRow('be:open','Чек-лист открытия','фотоотчёт в MD Audit, задача «Открытие»')+five)+gap;
+  const dayRows=fix.map(x=>row({id:'s:'+x.id,dot:'gray',title:'Исправить: '+x.title,sub:(x.detail?x.detail+' · ':'')+'нужно фото в MD Audit',acts:[['fixDone',x.id,'Сделано']]})).join('')+beC.map(r=>row({id:'s:'+r.id,dot:'blue',title:r.title,sub:'срок '+fmtD(r.due)+(r.where?' · '+r.where:''),acts:[['routine',r.id,'Сделано']]})).join('')+beW.map(r=>row({id:'s:'+r.id,dot:r.proofState==='returned'?'red':'blue',title:r.title,sub:(r.proofState==='returned'?'фото вернули · ':'')+(r.assignee?'для '+r.assignee.split(' ')[0]+' · ':'')+'от ЛК · срок '+fmtD(r.due)+(r.proof==='photo'?' · фото, проверит '+r.reviewer:''),acts:[['card',r.id,'Открыть']]})).join('')+dayT.map(rr).join('');
+  h+=`<div class="slot"><h2>Утренняя смена</h2><time>08:00–16:30</time></div>`+list(dayRows||'<p class="empty">Ничего</p>')+gap;
+  const pts=[...act.map(a=>({k:'th:'+a.id,n:a.title,hint:'тема фокуса · '+(THEMES[a.key]?.risk||'')})),...rot.map(k=>({k:'z:'+k,n:THEMES[k].n,hint:'по очереди, давно не проверяли'}))];
+  const chk=pts.map(q=>{const d=checkDraft[q.k]||{};return `<div class="row"><span class="dot ${d.v==='ok'?'green':d.v==='bad'?'red':''}"></span><div><span class="ttl">${esc(q.n)}</span><span class="sub">${esc(q.hint)}</span></div><div class="acts"><button class="btn ${d.v==='ok'?'on':''}" data-act="chk" data-k="${q.k}" data-v="ok">Чисто</button><button class="btn ${d.v==='bad'?'on':''}" data-act="chk" data-k="${q.k}" data-v="bad">Нарушение</button></div>${d.v==='bad'?`<div class="form"><select data-c="${q.k}" data-ck="cause" aria-label="Причина"><option value="">Почему? Выбери причину</option>${CAUSES.map(c=>`<option ${c===d.cause?'selected':''}>${esc(c)}</option>`).join('')}</select><label class="ck"><input type="checkbox" data-c="${q.k}" data-ck="photo" ${d.photo?'checked':''}> Фото в MD Audit</label></div>`:''}</div>`}).join('');
+  h+=`<div class="slot"><h2>Пересменка</h2><time>16:30</time></div>`+list((checked?`<p class="note">Проверка сегодня уже отправлена. Можно пройти ещё раз.</p>`:'')+chk)+`<div class="nav"><button class="btn pri" data-act="sendCheck">Отправить проверку</button></div><div style="height:22px"></div>`;
+  const opM=openSet.has('nums');
+  const nums=row({id:'nums',dot:'gray',title:'Цифры дня из Dodo IS',sub:'1 минута, пока нет интеграции',acts:[['toggle','nums',opM?'Свернуть':'Ввести']],extra:opM?`<div class="form">${Object.entries(METRICS).map(([k,c])=>{const m=S.metrics.find(x=>x.id===k);const v=(m?.values||[]).find(x=>x.d===t);return `<div><label class="f" for="mv-${k}">${esc(c.n)}, ${c.u}</label><input type="number" step="0.1" id="mv-${k}" value="${v?esc(v.v):''}"></div>`}).join('')}<button class="btn pri" data-act="saveM">Сохранить</button></div>`:''});
+  h+=`<div class="slot"><h2>Вечерняя смена</h2><time>16:30 до закрытия</time></div>`+list(inSlot('evening').map(rr).join('')+nums)+gap;
+  h+=`<div class="slot"><h2>Закрытие</h2><time>после закрытия</time></div>`+list(inSlot('close').sort((x,y)=>(x.id==='r3'?0:1)-(y.id==='r3'?0:1)).map(rr).join('')+ckRow('be:close','Чек-лист закрытия','фотоотчёт в MD Audit, задача «Закрытие»'));
+  if(done.length)h+=`<p class="fresh" style="margin-top:12px">Сделано сегодня: ${done.map(r=>esc(r.title)).join(', ')}</p>`;
+  return h;
+}
+
+// ---------- общий рендер ----------
+const TABS={lk:[['today','Сегодня'],['week','Неделя'],['all','Задачи']],be:[['shift','Смена'],['all','Задачи']]};
+function render(){
+  document.querySelectorAll('[data-role]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.role===role)));
+  if(tab!=='set'&&!TABS[role].some(x=>x[0]===tab))tab=TABS[role][0][0];
+  const dc=role==='lk'?decCount():0;
+  document.getElementById('tabs').innerHTML=TABS[role].map(([k,n])=>`<button data-tab="${k}" ${k===tab?'aria-current="page"':''}>${n}${k==='today'&&dc?`<span class="badge">${dc}</span>`:''}</button>`).join('');
+  const d=parse(today());document.getElementById('today').textContent=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'][d.getDay()]+', '+fmtD(today())+(mode==='loading'?' · загрузка':'');
+  document.getElementById('gear').style.display=role==='lk'?'':'none';
+  const views={today:vToday,week:vWeek,all:vAll,set:vSet,shift:vShift,lu:vLU};
+  const ae=document.activeElement,keep=ae&&ae.dataset&&ae.dataset.d?[ae.dataset.d,ae.dataset.k,ae.selectionStart]:null;
+  app.innerHTML=(views[tab]||vToday)();
+  layoutTimeline();
+  if(keep){const el=app.querySelector(`[data-d="${keep[0]}"][data-k="${keep[1]}"]`);if(el){el.focus();try{el.setSelectionRange(keep[2],keep[2])}catch(e){}}}
+}
+
+// ---------- диалоги ----------
+const dlg=document.getElementById('dlg'),card=document.getElementById('dlgCard');
+function closeDlg(){dlg.classList.remove('on');cardId=null}
+function openSignal(){
+  card.innerHTML=`<h3>Новый сигнал</h3><p class="sub" style="margin:0">Всё, что требует действия, из чата, почты или звонка заносится сюда. Куда пойдёт, решит правило.</p>
+  <div><label class="f" for="sgSrc">Что случилось</label><select id="sgSrc">${SOURCES.map(s=>`<option>${esc(s)}</option>`).join('')}</select></div>
+  <div><label class="f" for="sgTh">Тема</label><select id="sgTh">${Object.entries(THEMES).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join('')}</select></div>
+  <div><label class="f" for="sgDet">Коротко</label><textarea id="sgDet" placeholder="Что, где, когда"></textarea></div>
+  <div><label class="f" for="sgCh">Где пришло</label><select id="sgCh">${CHANNELS.map(s=>`<option>${esc(s)}</option>`).join('')}</select></div>
+  <label class="ck"><input type="checkbox" id="sgSpot"> Исправили на месте</label>
+  <label class="ck"><input type="checkbox" id="sgRisk"> Риск для гостя: исправить до конца смены</label>
+  <label class="ck"><input type="checkbox" id="sgChg"> Для новости: меняет действия на смене</label>
+  <p class="why" id="sgWhy"></p>
+  <div class="nav"><button class="btn" id="sgNo">Отмена</button><button class="btn pri" id="sgOk">Добавить</button></div>`;
+  dlg.classList.add('on');
+  const $=i=>document.getElementById(i);
+  const read=()=>({channel:$('sgCh').value,source:$('sgSrc').value,theme:$('sgTh').value,detail:$('sgDet').value.trim(),fixedOnSpot:$('sgSpot').checked,guestRisk:$('sgRisk').checked,changes:$('sgChg').checked});
+  const upd=()=>{$('sgWhy').textContent='Куда пойдёт: '+classify(read()).why};
+  card.querySelectorAll('select,input,textarea').forEach(e=>e.addEventListener('input',upd));upd();
+  $('sgOk').onclick=async()=>{const r=await applySignal(read());closeDlg();toast(r.why.split('.')[0])};
+  $('sgNo').onclick=closeDlg;
+}
+function openEdit(th){
+  card.innerHTML=`<h3>${esc(th.title)}</h3><p class="sub" style="margin:0">Повторов: ${th.repeats||0}. Если напоминание не помогло, нужно изменить процесс, инвентарь или расстановку.</p>
+  <div><label class="f" for="edA">Действие</label><input type="text" id="edA" value="${esc(th.action||'')}" placeholder="${esc(THEMES[th.key]?.strong||'')}"></div>
+  <div><label class="f" for="edL">Строка для пятиминутки</label><input type="text" id="edL" value="${esc(th.line||'')}"></div>
+  <label class="ck"><input type="checkbox" id="edS" ${th.strength==='weak'?'':'checked'}> Сильное действие: закрытие после 2 чистых</label>
+  <div class="nav"><button class="btn" id="edNo">Отмена</button><button class="btn pri" id="edOk">Сохранить</button></div>`;
+  dlg.classList.add('on');
+  document.getElementById('edOk').onclick=async()=>{await put('themes',th.id,{...th,action:document.getElementById('edA').value,line:document.getElementById('edL').value,strength:document.getElementById('edS').checked?'strong':'weak',checks:[],repeats:0});closeDlg();toast('Действие обновлено, счёт проверок заново')};
+  document.getElementById('edNo').onclick=closeDlg;
+}
+dlg.addEventListener('click',e=>{if(e.target===dlg)closeDlg()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDlg()});
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),2600)}
+
+// ---------- события ----------
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('[data-role]');if(!b)return;role=b.dataset.role;try{localStorage.setItem('kl-role',role)}catch(_){};tab=TABS[role][0][0];render();window.scrollTo(0,0)});
+document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;render();window.scrollTo(0,0)});
+document.getElementById('gear').onclick=()=>{tab='set';render();window.scrollTo(0,0)};
+
+app.addEventListener('input',e=>{const el=e.target;if(el.dataset.d){(drafts[el.dataset.d]||(drafts[el.dataset.d]={}))[el.dataset.k]=el.value;const m=document.getElementById('msg');if(m)m.textContent=teamMsg(true)}
+  if(el.dataset.c){const d=checkDraft[el.dataset.c]||(checkDraft[el.dataset.c]={});d[el.dataset.ck]=el.type==='checkbox'?el.checked:el.value}});
+app.addEventListener('change',e=>{const el=e.target;
+  if(el.dataset.plan&&el.value){put('config','main',{...S.config,lkPlan:{...plan(),[el.dataset.plan]:{t:el.value}}});return}
+  if(el.dataset.evtime!==undefined&&el.dataset.evtime){const l=dlog(selDay);put('daylog',selDay,{done:l.done||[],times:{...(l.times||{}),[el.dataset.evtime]:el.value}});return}if(el.id==='crew'){crew=el.value;try{localStorage.setItem('kl-crew',crew)}catch(_){}}
+  if(el.id==='rz')put('config','main',{...S.config,redZone:el.checked});
+  if(el.dataset.d&&el.tagName==='SELECT')(drafts[el.dataset.d]||(drafts[el.dataset.d]={}))[el.dataset.k]=el.value});
+app.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+  const it=S.items.find(x=>x.id===id),th=S.themes.find(x=>x.id===id),r=S.routines.find(x=>x.id===id);
+  if(a==='toggle'){openSet.has(id)?openSet.delete(id):openSet.add(id);render();return}
+  if(a==='showAll'){showAll=!showAll;render();return}
+  if(a==='day'){selDay=id;render();return}
+  if(a==='dayWin'){const n=+id;winStart=addD(winStart||today(),n);selDay=addD(selDay||today(),n);render();return}
+  if(a==='dayStep'){moveDay(+id);return}
+  if(a==='dayToday'){selDay=today();winStart=today();render();return}
+  if(a==='planEdit'){planEdit=!planEdit;render();return}
+  if(a==='planReset'){await put('config','main',{...S.config,lkPlan:{}});toast('Вернули стандартный день');return}
+  if(a==='beDay'){const l=dlog(today());const dn=l.done.includes(id)?l.done.filter(x=>x!==id):[...l.done,id];await put('daylog',today(),{done:dn,times:l.times||{}});return}
+  if(a==='dayDone'){const l=dlog(selDay);const dn=l.done.includes(id)?l.done.filter(x=>x!==id):[...l.done,id];await put('daylog',selDay,{done:dn,times:l.times||{}});return}
+  if(a==='evDone'&&r){const isD=routineState(r)==='done'||r.lastDone===selDay;await put('routines',id,{...r,lastDone:isD?'':selDay});toast(isD?'Отметка снята':'Сделано');return}
+  if(a==='gotoWeek'){tab='week';wstep=2;render();window.scrollTo(0,0);return}
+  if(a==='filt'){taskFilter=id;render();return}
+  if(a==='wnext'){wstep=Math.min(4,wstep+1);render();window.scrollTo(0,0);return}
+  if(a==='wprev'){wstep=Math.max(1,wstep-1);render();window.scrollTo(0,0);return}
+  if(a==='wgo'){wstep=+id;render();return}
+  if(a==='doneNow'&&it){await put('items',id,{...it,status:'accepted',closedOn:today()});toast('Отмечено')}
+  if(a==='fixDone'&&it){await put('items',id,{...it,status:'done',photo:true,doneOn:today()});toast('Отправлено ЛК на приёмку')}
+  if(a==='accept'&&it){await put('items',id,{...it,status:'accepted',closedOn:today()});toast('Принято')}
+  if(a==='return'&&it){await put('items',id,{...it,status:'open',detail:(it.detail?it.detail+' · ':'')+'возвращено ЛК'});toast('Вернули смене')}
+  if(a==='routine'&&r){await put('routines',id,{...r,lastDone:today()});toast('Сделано')}
+  if(a==='postpone'&&r&&r.cadence==='once'){const base=r.due&&r.due>today()?r.due:today();await put('routines',id,{...r,due:addD(base,3)});toast('Перенесено на '+fmtD(addD(base,3)))}
+  if(a==='snooze'){await put('config','main',{...S.config,snooze:{...(S.config.snooze||{}),[id]:today()}});toast('Скрыто до завтра')}
+  if(a==='toFocus'){await addCandidate(id,'Метрика вне цели 3 дня подряд','metric');const c=S.themes.find(x=>x.key===id&&x.status==='candidate');if(c)sel.add(c.id);tab='week';wstep=2;render();window.scrollTo(0,0);toast('Добавлено в кандидаты недели')}
+  if(a==='edit'&&th)openEdit(th);
+  if(a==='pick'&&th){const act=S.themes.filter(t=>t.status==='active').length,lim=S.config.redZone?5:(S.config.focusLimit||3);if(sel.has(id))sel.delete(id);else if(act+sel.size<lim)sel.add(id);else{toast('Мест нет: сначала закрой тему или включи красную зону');return}render()}
+  if(a==='str'){(drafts[id]||(drafts[id]={})).strength=b.dataset.v;render()}
+  if(a==='send'){const cand=S.themes.filter(t=>sel.has(t.id));for(const t of cand){const d=drafts[t.id]||{};await put('themes',t.id,{...t,status:'active',activated:today(),line:d.line||'',action:d.action||THEMES[t.key]?.strong||'',strength:d.strength||'strong',owner:d.owner||'Анна Соколова',checks:[],repeats:0})}
+    await put('config','main',{...S.config,lastPack:today()});sel.clear();drafts={};toast('Пакет отправлен: строки появятся у БЭ завтра')}
+  if(a==='copy'){const txt=teamMsg(true);try{await navigator.clipboard.writeText(txt);toast('Скопировано')}catch(_){toast('Выдели текст и скопируй вручную')}}
+  if(a==='chk'){const d=checkDraft[b.dataset.k]||(checkDraft[b.dataset.k]={});d.v=d.v===b.dataset.v?undefined:b.dataset.v;render()}
+  if(a==='sendCheck'){const keys=Object.keys(checkDraft).filter(k=>checkDraft[k].v);if(!keys.length){toast('Отметь хотя бы один пункт');return}
+    if(keys.some(k=>checkDraft[k].v==='bad'&&(!checkDraft[k].cause||!checkDraft[k].photo))){toast('Для нарушения нужны причина и фото');return}
+    for(const k of keys){const d=checkDraft[k];
+      if(k.startsWith('th:')){const t=S.themes.find(x=>x.id===k.slice(3));if(t)await recordThemeCheck(t,d.v==='ok',d.cause)}
+      else{const z=k.slice(2);await put('zones',z,{last:today()});if(d.v==='bad')await applySignal({source:'Самопроверка или обход',theme:z,detail:'Пересменка, '+crew+(d.cause?': '+d.cause.toLowerCase():''),cause:d.cause,channel:'Контур'})}}
+    checkDraft={};toast('Проверка отправлена')}
+  if(a==='saveM'){const t=today();for(const k of Object.keys(METRICS)){const el=document.getElementById('mv-'+k);if(!el)continue;const v=parseFloat((el.value||'').replace(',','.'));if(isNaN(v))continue;
+      const m=S.metrics.find(x=>x.id===k)||{id:k,values:[]};const vals=[...(m.values||[]).filter(x=>x.d!==t),{d:t,v}].sort((a,b)=>a.d<b.d?-1:1).slice(-30);
+      await put('metrics',k,{values:vals});const st=metricState({id:k,values:vals});
+      if(st.s==='red'&&!S.items.some(x=>x.kind==='now'&&x.theme===k&&x.created===t))await put('items',uid(),{kind:'now',title:METRICS[k].n+': '+v+METRICS[k].u,theme:k,source:'Метрика дня',channel:'Dodo IS',created:t,due:t,owner:'Смена',status:'open',why:'Красная зона: сразу в «Сейчас»'})}
+    openSet.delete('nums');toast('Цифры сохранены')}
+  if(a==='wipe'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Точно удалить?';return}
+    for(const col of ['items','themes','metrics','routines','zones'])for(const x of S[col].filter(x=>x.demo))await del(col,x.id);toast('Демо-данные удалены')}
+});
+
+
+addEventListener('resize',()=>layoutTimeline());
+let tx=null;
+app.addEventListener('touchstart',e=>{if(e.target.closest('.tlv,.dnav'))tx=[e.touches[0].clientX,e.touches[0].clientY]},{passive:true});
+app.addEventListener('touchend',e=>{if(!tx)return;const dx=e.changedTouches[0].clientX-tx[0],dy=e.changedTouches[0].clientY-tx[1];tx=null;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){if(e.target.closest('.dnav')){const n=dx<0?7:-7;winStart=addD(winStart||today(),n);selDay=addD(selDay||today(),n);render()}else moveDay(dx<0?1:-1)}},{passive:true});
+
+
+// ---------- модель дела: шаблоны ----------
+const KIND={action:'Действие',instr:'Инструкция',record:'Запись',plan:'План с оценкой',process:'Процесс'};
+const TPL={
+ ewl:{kind:'action',open:'кабинет EWL',kb:'Заказ EWL, «Восток-Запад»',steps:['Dodo IS → Учёт → Расчёт заказа сырья, поставщик ИВЛ','Скачать бланк Excel','Загрузить бланк в кабинет EWL','Сверить корзину и отправить до 12:00']},
+ goodwin:{kind:'action',open:'кабинет «Гудвин»',kb:'Заказ «Гудвин»',steps:['Проверить остатки химии Ecolab','Собрать заказ от 8 000 ₽','Оформить в кабинете']},
+ hours:{kind:'action',open:'Dodo IS',kb:'Корректировка часов',steps:['Сверить график с открытыми сменами','Выяснить расхождения','Поправить фактические часы до воскресенья']},
+ pnl:{kind:'action',open:'Dodo IS',kb:'P&L 1.0',steps:['Проверить приходы и списания за месяц','Сверить ежемесячную ревизию','Сдать P&L 1.0 до 15-го']},
+ act:{kind:'action'},
+ drop:{kind:'instr',kb:'Запуск дропа: книга запусков'},
+ digest:{kind:'instr'},
+ oneone:{kind:'record'},
+ ipr:{kind:'plan'},
+ rev:{kind:'process'}
+};
+const REV_STEPS=[
+ {id:'s1',off:-14,ttl:'Дата в спад и двое в графике',sub:'для перекрёстного подсчёта; решается при составлении графика',who:'ЛК',slot:'people',prep:true},
+ {id:'s2',off:-2,ttl:'Обновить шаблон ревизии',sub:'новые позиции, выгрузка сырья за период, планшет ревизора',who:'ЛК',slot:'acct',prep:true},
+ {id:'s3',off:-1,ttl:'Внести все приходы и списания',sub:'без этого подсчёт не начинаем',who:'БЭ',slot:'acct',prep:true},
+ {id:'s4',off:0,ttl:'Подсчёт',sub:'двое по графику, в спад, перекрёстно',who:'смена',slot:'acct',gate:'s3'},
+ {id:'s5',off:1,ttl:'Разбор: отчёт «Потери и избыток»',sub:'исправить ошибки ввода, разобрать топ расхождений',who:'ЛК',slot:'acct'}];
+const PERSON={c1:'Дарья Морозова',c2:'Максим Лебедев',c3:'Анна Соколова'};
+const INSTR={c1:'Дарьей Морозовой',c2:'Максимом Лебедевым'};
+// демо вместо графика Dodo IS: в какие дни недели человек на смене
+const STAFF={'Ксения Павлова':[1,3,4],'Максим Лебедев':[2,3,4],'Дарья Морозова':[1,2,4],'Анна Соколова':[1,2,3,4,5],'Екатерина Волкова':[2,4,5],'Алина Новикова':[1,3,5]};
+const FACTS={
+ 'Максим Лебедев':['Сертификация «Бариста»: сдано 2 блока из 3 (Dodo Learning)','Латте-арт: вылет на обходе 4 дня назад (MD Audit)','14 смен за месяц, опозданий нет (Dodo IS)'],
+ 'Ксения Павлова':['Сертификация сдана в ноябре (Dodo Learning)','Чистых проверок по зоне молока: 3 из 3 (MD Audit)','11 смен за месяц (Dodo IS)'],
+ 'Дарья Морозова':['Наставник у Елены Тихоновой, 2-я неделя адаптации','Без вылетов за месяц (MD Audit)']};
+const COMPS=['Управление сменой','Обучение и наставничество','Работа с гостем','Стандарты бара','Планирование и учёт'];
+function tplOf(r){if(!r)return null;if(r.tpl)return r.tpl;
+  const m={r7:'ewl',r10:'ewl',r11:'goodwin',r4:'hours'};if(m[r.id])return m[r.id];const t=r.title||'';
+  if(t.startsWith('1:1'))return 'oneone';if(t.startsWith('ИПР'))return 'ipr';if(t.startsWith('Дроп'))return 'drop';return 'act'}
+const personOf=r=>r.person||PERSON[r.id]||'';
+const wd=(s,dir)=>{let d=s;while([0,6].includes(dow(d)))d=addD(d,dir||-1);return d};
+const eom=s=>{const d=parse(s);return iso(new Date(d.getFullYear(),d.getMonth()+1,0))};
+const stepDate=(r,s)=>wd(addD(r.due,s.off),s.off>0?1:-1);
+const recs=()=>S.records||[];
+const lastRec=(type,person,before)=>recs().filter(x=>x.type===type&&x.person===person&&(!before||x.date<before)).sort((a,b)=>a.date<b.date?1:-1)[0];
+const revReady=r=>{const p=REV_STEPS.filter(s=>s.prep);return {done:p.filter(s=>(r.stepsDone||{})[s.id]).length,all:p.length}};
+const planDay=r=>r.window?r.planned:r.due;
+function nextWeek(){const t=today();let d=addD(t,1);while(dow(d)!==1)d=addD(d,1);return [...Array(5)].map((_,i)=>addD(d,i))}
+function suggestDay(r,days){
+  const p=personOf(r),people=tplOf(r)==='oneone'||/1:1|ИПР|оценк/i.test(r.title||'');
+  const cand=days.filter(d=>OPEN_DAYS.includes(dow(d))&&(!r.due||d<=r.due));if(!cand.length)return null;
+  const team=LK_DAY.find(s=>s.id==='team'),st=slotTime(team);
+  const sc=cand.map(d=>{const on=p&&STAFF[p]?STAFF[p].includes(dow(d)):true;const sh=BAR[dow(d)]||[];const free=!overlaps(st.t,st.e,sh);const n=dayEvents(d).length;
+    return {d,on,free,s:(on?3:0)+(people&&free?2:0)-n*0.4}}).sort((a,b)=>b.s-a.s);
+  const b=sc[0];const why=[p&&b.on?p.split(' ')[0]+' в смене':'',people&&b.free?'«Команда» не пересекается с баром':'',!people?'меньше всего дел в этот день':''].filter(Boolean).join(', ');
+  return {d:b.d,why};
+}
+const dshort=d=>DOW[dow(d)]+' '+parse(d).getDate();
+const CREW=[['Марина Белова','ЛК, я'],['Анна Соколова','БЭ'],['Дарья Морозова','наставник'],['Екатерина Волкова','наставник'],['Максим Лебедев','бариста'],['Алина Новикова','бариста'],['Артём Кузнецов','бариста'],['Виктория Орлова','бариста'],['Ксения Павлова','бариста'],['Елена Тихонова','стажёр']];
+const ME='Марина Белова',DEADLINE='23:59';
+const MONN=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+let calOpen=null,calMon=null;
+const fmtWhen=(d,tm)=>d?`${DOW[dow(d)]}, ${parse(d).getDate()} ${MONTHS[parse(d).getMonth()]} · ${!tm||tm===DEADLINE?'до 23:59':tm}`:'Выбрать дату';
+function timeSelect(prefix,tm){const v=tm||DEADLINE;return `<select class="nsel" data-cact-in="${prefix}t" aria-label="Время"><option value="${DEADLINE}" ${v===DEADLINE?'selected':''}>до 23:59 · дедлайн</option>${TIMES.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('')}</select>`}
+function calPicker(prefix,d,tm,min,max,sg){
+  const open=calOpen===prefix,t=today();
+  let pop='';
+  if(open){const base=calMon||(d||min).slice(0,7);const[y,m]=base.split('-').map(Number);const first=new Date(y,m-1,1),lead=(first.getDay()+6)%7,n=new Date(y,m,0).getDate();
+    const cells=[...Array(lead)].map(()=>'<span></span>').concat([...Array(n)].map((_,i)=>{const ds=iso(new Date(y,m-1,i+1)),off=!OPEN_DAYS.includes(dow(ds)),out=ds<min||(max&&ds>max);
+      const cls=[ds===d?'sel':'',ds===t?'today':'',max&&ds===max?'dl':'',sg&&sg.d===ds&&ds!==d?'sg':''].join(' ');
+      return `<button class="cd ${cls}" data-cact="cal" data-p="${prefix}" data-d="${ds}" ${off||out?'disabled':''} aria-label="${ds}${ds===max?', срок':''}">${i+1}</button>`}));
+    pop=`<div class="calpop" role="dialog" aria-label="Календарь"><div class="calh"><button class="cnav" data-cact="calm" data-n="-1" aria-label="Предыдущий месяц">‹</button><b>${MONN[m-1]} ${y}</b><button class="cnav" data-cact="calm" data-n="1" aria-label="Следующий месяц">›</button></div>
+      <div class="calw">${['пн','вт','ср','чт','пт','сб','вс'].map(x=>`<span>${x}</span>`).join('')}</div><div class="calg">${cells.join('')}</div>
+      <div class="calleg">${sg?'<span><i class="lg sg"></i>подсказка</span>':''}${max?'<span><i class="lg dl"></i>срок</span>':''}<span><i class="lg td"></i>сегодня</span></div>
+      <div class="calt"><span>Время</span>${timeSelect(prefix,tm)}</div><button class="btn soft calok" data-cact="calt" data-p="${prefix}">Выбрать</button></div>`}
+  return `<div class="calwrap"><button class="dtbtn ${open?'on':''}" data-cact="calt" data-p="${prefix}"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span>${fmtWhen(d,tm)}</span><svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>${pop}</div>`
+   +(sg&&!open&&d!==sg.d?`<p class="sub">Подсказка: <button class="lnk acc" data-cact="sug" data-d="${sg.d}">${dshort(sg.d)}</button>, ${esc(sg.why)}</p>`:'');
+}
+
+
+// ---------- события дня из процессов и планов ----------
+function extraEvents0(d){
+  const ev=[];
+  S.routines.filter(r=>tplOf(r)==='rev'&&!r.lastDone).forEach(r=>REV_STEPS.forEach(s=>{if(stepDate(r,s)===d)ev.push({slot:s.slot,tag:'Ревизия '+fmtD(r.due),r:{id:r.id+':'+s.id,title:s.ttl,where:(s.who!=='ЛК'?'делает '+s.who+' · ':'')+s.sub},card:r.id,done:!!(r.stepsDone||{})[s.id]})}));
+  recs().filter(x=>x.type==='ipr').forEach(x=>(x.goals||[]).forEach((g,i)=>{if(g.check===d)ev.push({slot:'people',tag:'ИПР: оценить',r:{id:'ig:'+x.id+':'+i,title:x.person+': '+g.comp,where:g.measure||''},card:'ipr:'+x.id,done:!!g.result})}));
+  return ev;
+}
+
+// ---------- входящие: новые сигналы ----------
+function decisions1(){
+  const out=decisionsBase(),t=today();
+  S.routines.filter(r=>tplOf(r)==='digest'&&r.accepted===false).forEach(r=>out.push({id:'dg:'+r.id,prio:1.5,dot:'blue',title:'Из дайджеста: '+r.title,sub:`срок ${fmtD(r.due)}${r.proof==='photo'?' · фото, проверит '+r.reviewer:''}`,acts:[['card',r.id,'Разобрать','pri']]}));
+  S.routines.filter(r=>r.proofState==='returned').forEach(r=>out.push({id:'rt:'+r.id,prio:1.6,dot:'red',title:'Вернули: '+r.title,sub:(r.reviewer||'Проверяющий')+': '+(r.comment||'переснять фото'),acts:[['card',r.id,'Открыть','pri']]}));
+  S.routines.filter(r=>r.window&&!r.planned&&!r.lastDone&&r.due>=t&&diffD(t,r.due)<=4).forEach(r=>{const days=[...Array(diffD(t,r.due)+1)].map((_,i)=>addD(t,i));const sg=suggestDay(r,days);
+    out.push({id:'wn:'+r.id,prio:2.5,dot:'amber',title:'Не запланировано: '+r.title,sub:`окно до ${fmtD(r.due)}`+(sg?` · лучше ${dshort(sg.d)}: ${sg.why}`:''),acts:[['card',r.id,'Открыть','pri']]})});
+  S.routines.filter(r=>tplOf(r)==='rev'&&!r.lastDone).forEach(r=>{const late=REV_STEPS.filter(s=>s.prep&&!(r.stepsDone||{})[s.id]&&stepDate(r,s)<t);
+    if(late.length)out.push({id:'rv:'+r.id,prio:0.5,dot:'red',title:`Ревизия ${fmtD(r.due)} под угрозой`,sub:'Не сделано: '+late.map(s=>s.ttl.toLowerCase()).join(', '),acts:[['card',r.id,'Открыть','pri']]})});
+  return out.sort((a,b)=>a.prio-b.prio);
+}
+
+// ---------- карточка ----------
+let cardId=null,cd={};
+function openCard(id){cardId=id;cd={};calOpen=null;calMon=null;dlg.classList.add('on');renderCard();card.scrollTop=0}
+function cardObj(id){
+  if(id&&id.startsWith('ipr:')){const x=recs().find(z=>z.id===id.slice(4));return x?{virt:'iprEval',rec:x,tpl:'ipr',title:'ИПР: '+x.person,where:'Dodo Learning, «Планы развития»'}:null}
+  if(id==='pnl')return {virt:'pnl',tpl:'pnl',title:'P&L 1.0 за прошлый месяц',where:'Dodo IS',deadline:'до 15-го'};
+  const r=S.routines.find(x=>x.id===id);return r?{...r,tpl:tplOf(r)}:null;
+}
+const sec=(t,b,cls)=>`<div class="csec ${cls||''}">${t?`<div class="csh">${t}</div>`:''}${b}</div>`;
+function stepsHtml(o,steps){const dn=o.stepsDone||{};return steps.map((s,i)=>`<label class="cstep"><input type="checkbox" data-cact="step" data-i="${i}" ${dn[i]?'checked':''}><span>${esc(s)}</span></label>`).join('')}
+function proofHtml(o){
+  if(o.proof!=='photo')return '';
+  const st=o.proofState||'none',order=['none','sent','accepted'],cur=st==='returned'?0:order.indexOf(st);
+  const lab=[st==='returned'?'Переснять и отправить снова':'Сделать и снять фото','В MD Audit, на проверке у '+o.reviewer+(o.sla?' · до '+o.sla:''),'Принято'];
+  const chain=lab.map((l,i)=>`<li class="${i<cur||st==='accepted'?'ok':''} ${i===cur&&st!=='accepted'?'now':''}">${l}</li>`).join('');
+  const ret=st==='returned'?`<p class="cret"><b>Вернули.</b> ${esc(o.comment||'')}</p>`:'';
+  const btn=o.accepted===false?'<span class="sub">Кнопка появится после разбора</span>':st==='none'||st==='returned'?`<button class="btn pri" data-cact="sent">Фото отправлено</button>`:st==='sent'?`<span class="sub">Для ЛК дело закрыто. Сколько ждёт проверка, видит ЛЮ.</span><span class="demo">демо: <button class="lnk" data-cact="acc">принять</button> · <button class="lnk" data-cact="ret">вернуть</button></span>`:'';
+  return sec('Доказательство: фото',`<ol class="chain">${chain}</ol>${ret}<div class="crow">${btn}</div>`);
+}
+function headHtml(o){
+  const k=TPL[o.tpl]?.kind||'action';
+  const when=o.window?(o.planned?'в плане на '+fmtD(o.planned)+' · ':'')+'окно до '+fmtD(o.due):o.due?'срок '+fmtD(o.due):(o.deadline||'');
+  return `<div class="chead"><span class="kchip">${KIND[k]}</span><button class="x" data-cact="close" aria-label="Закрыть">×</button></div><h3>${esc(o.title)}</h3><p class="cmeta">${esc([when,o.where,o.source].filter(Boolean).join(' · '))}</p>`;
+}
+function renderCard(){
+  const o=cardObj(cardId);if(!o){closeDlg();return}
+  const k=TPL[o.tpl]?.kind||'action';let h=headHtml(o);
+  if(o.tpl==='digest'&&o.accepted===false){
+    const t=today(),days=[...Array(diffD(t,o.due)+1)].map((_,i)=>addD(t,i)).filter(d=>OPEN_DAYS.includes(dow(d))),sg=suggestDay(o,days);
+    if(!cd.who)cd.who=ME;if(!cd.d)cd.d=sg?sg.d:days[0];
+    const first=cd.who===ME?'я':cd.who.split(' ')[0];
+    h+=sec('Разобрать',`<label class="f">Кто делает</label><select class="nsel" data-cact-in="who">${CREW.map(([n,r])=>`<option value="${n}" ${n===cd.who?'selected':''}>${n===ME?'Я, '+n:n} · ${r.replace('ЛК, я','ЛК')}</option>`).join('')}</select>
+      <label class="f">Когда · срок ${dshort(o.due)}</label>${calPicker('a',cd.d,cd.tm,t,o.due,sg)}
+      ${cd.who!==ME?'<p class="sub">Исполнителю скажи на пересменке или поставь задачу в MD Audit. У тебя в этот день будет строка «Контроль».</p>':''}
+      <div class="crow"><button class="btn pri" data-cact="accept">Готово: ${esc(first)}, ${dshort(cd.d)}${cd.tm&&cd.tm!==DEADLINE?' '+cd.tm:''}</button></div>`,'prep');
+  }
+  if(o.window&&!o.lastDone&&!o.virt&&o.accepted!==false){const t=today(),end=o.due&&o.due>=t?o.due:addD(t,14);
+    const days=[...Array(Math.min(diffD(t,end),21)+1)].map((_,i)=>addD(t,i)).filter(d=>OPEN_DAYS.includes(dow(d))),sg=o.planned?null:suggestDay(o,days);
+    h+=sec('Когда'+(o.due?' · окно до '+dshort(o.due):''),calPicker('p',o.planned,o.ptime,t,o.due&&o.due>=t?o.due:'',sg)+(o.planned?'<div class="crow"><button class="lnk mut" data-cact="unplan">Убрать из дня</button></div>':''),'prep');}
+  if(k==='action'){const T=TPL[o.tpl]||{};h+=(T.steps?sec('Шаги',stepsHtml(o,T.steps)+(T.kb?`<p class="kb">Статья: ${esc(T.kb)}</p>`:'')):'')+`<div class="crow">${T.open?`<button class="btn" data-cact="open">Открыть ${esc(T.open)}</button>`:''}${o.virt?'':`<button class="btn pri" data-cact="done">${o.lastDone?'Сделано ✓':'Сделано'}</button>`}</div>`}
+  if(k==='instr'){const steps=o.steps||['Открыть книгу запусков на шаге «'+o.title.replace('Дроп: ','')+'»','Сделать по инструкции','Отметить здесь'];
+    h+=sec('Как сделать',stepsHtml(o,steps)+`<p class="kb">Статья: ${esc(o.kb||TPL[o.tpl].kb||'база знаний')}</p>`)+proofHtml(o)+(o.proof==='photo'?'':`<div class="crow"><button class="btn pri" data-cact="done">${o.lastDone?'Сделано ✓':'Сделано'}</button></div>`)}
+  if(k==='record')h+=oneoneHtml(o);
+  if(k==='plan')h+=o.virt==='iprEval'?iprEvalHtml(o.rec):iprNewHtml(o);
+  if(k==='process')h+=revHtml(o);
+  card.innerHTML=h;
+}
+function oneoneHtml(o){
+  const p=personOf(o),prev=lastRec('oneone',p),ipr=lastRec('ipr',p),f=FACTS[p]||[];
+  if(!cd.ag)cd.ag=[{t:'',who:'сотрудник',due:addD(today(),14)}];
+  let h=sec('Подготовка, 2 минуты',
+    `<div class="csub">С прошлой встречи${prev?' · '+fmtD(prev.date):''}</div>`+(prev&&(prev.agreements||[]).length?prev.agreements.map((a,i)=>`<label class="cstep"><input type="checkbox" data-cact="prevAg" data-i="${i}" ${a.done?'checked':''}><span>${esc(a.t)} <i>· ${a.who==='ЛК'?'я':esc(p.split(' ')[0])}, до ${fmtD(a.due)}</i></span></label>`).join(''):'<p class="sub">Первая встреча в контуре</p>')
+    +`<div class="csub">Цели ИПР</div>`+(ipr?(ipr.goals||[]).map(g=>`<p class="cli">${esc(g.comp)}: ${esc(g.action)} <i>· оценка ${fmtD(g.check)}${g.result?', '+esc(g.result):''}</i></p>`).join(''):'<p class="sub">ИПР нет</p>')
+    +`<div class="csub">Факты за месяц</div>`+(f.length?f.map(x=>`<p class="cli">${esc(x)}</p>`).join(''):'<p class="sub">Нет данных</p>'),'prep');
+  if(o.lastDone)return h+`<p class="sub">Встреча проведена ${fmtD(o.lastDone)}. Запись сохранена в истории.</p>`;
+  h+=sec('Запись',`<label class="f">Что хорошо</label><textarea data-cd="good" rows="2" placeholder="Коротко, своими словами">${esc(cd.good||'')}</textarea>
+    <label class="f">Что мешает</label><textarea data-cd="hard" rows="2">${esc(cd.hard||'')}</textarea>
+    <label class="f">Договорились</label>${cd.ag.map((a,i)=>`<div class="agrow"><input type="text" data-ag="${i}" data-k="t" value="${esc(a.t)}" placeholder="Что сделать"><select data-ag="${i}" data-k="who"><option ${a.who==='сотрудник'?'selected':''} value="сотрудник">${esc(p.split(' ')[0])}</option><option ${a.who==='ЛК'?'selected':''} value="ЛК">я</option></select><input type="date" data-ag="${i}" data-k="due" value="${a.due}"></div>`).join('')}
+    <button class="lnk" data-cact="addAg">+ ещё договорённость</button>
+    <p class="sub">Заметки видишь только ты. ЛЮ видит, что встреча прошла.</p>`);
+  return h+`<div class="crow"><button class="btn pri" data-cact="save11">Сохранить и закрыть 1:1</button></div>`;
+}
+function iprNewHtml(o){
+  if(!cd.g)cd.g=[{comp:COMPS[0],action:'',measure:'',check:addD(today(),30)}];
+  if(o.lastDone){const x=lastRec('ipr',personOf(o));return sec('',`<p class="sub">ИПР составлен ${fmtD(o.lastDone)}.</p>${x?`<button class="btn" data-cact="openIpr" data-id="${x.id}">Открыть цели</button>`:''}`)}
+  return sec('Цели',`<p class="sub">Компетенции ниже 2,0 по оценке. На каждую цель: что делаем, как поймём и когда оценим.</p>`+cd.g.map((g,i)=>`<div class="goal"><select data-g="${i}" data-k="comp">${COMPS.map(c=>`<option ${c===g.comp?'selected':''}>${c}</option>`).join('')}</select><input type="text" data-g="${i}" data-k="action" value="${esc(g.action)}" placeholder="Что делаем: например, ведёт 4 пересменки с разбором"><input type="text" data-g="${i}" data-k="measure" value="${esc(g.measure)}" placeholder="Как поймём: например, 2 пересменки без замечаний"><label class="f">Оценить</label><input type="date" data-g="${i}" data-k="check" value="${g.check}"></div>`).join('')+`<button class="lnk" data-cact="addG">+ ещё цель</button>`)
+   +`<p class="kb">ИПР живёт в Dodo Learning («Планы развития»). Контур берёт оттуда цели и ставит даты оценки. В пилоте, если API нет, одна строка на цель вручную.</p><div class="crow"><button class="btn pri" data-cact="saveIpr">Сохранить цели</button></div>`;
+}
+function iprEvalHtml(x){
+  const gs=x.goals||[];const all=gs.length&&gs.every(g=>g.result);
+  return sec('Цели и оценка',gs.map((g,i)=>`<div class="goal"><b>${esc(g.comp)}</b><span class="sub">${esc(g.action)}</span><span class="sub">Как поймём: ${esc(g.measure||'не задано')} · оценка ${fmtD(g.check)}</span><div class="chips">${['достигнуто','частично','нет'].map(v=>`<button class="chip ${g.result===v?'on':''}" data-cact="gres" data-i="${i}" data-v="${v}">${v}</button>`).join('')}</div></div>`).join(''))
+   +(all?sec('Дальше',`<p class="sub">Все цели оценены. По стандарту после ИПР повторная оценка компетенций, потом новый ИПР при необходимости.</p>${x.next?'<p class="sub">Оценка компетенций поставлена.</p>':'<div class="crow"><button class="btn pri" data-cact="nextAssess">Поставить оценку компетенций</button></div>'}`):'');
+}
+function revHtml(o){
+  const dn=o.stepsDone||{},rd=revReady(o),t=today();
+  return sec(`Подготовка ${rd.done} из ${rd.all}`,`<div class="meter"><i style="width:${rd.done/rd.all*100}%"></i></div>`)+sec('Шаги',REV_STEPS.map(s=>{const d=stepDate(o,s),blocked=s.gate&&!dn[s.gate],late=!dn[s.id]&&d<t;
+    return `<div class="pstep ${dn[s.id]?'done':''}"><div class="pd">${dshort(d)}</div><div class="pm"><span class="ttl">${esc(s.ttl)}</span><span class="sub">${esc(s.who)} · ${esc(s.sub)}</span>${late?'<span class="sub red">просрочено</span>':''}${blocked?'<span class="sub warn">Начать после шага «'+esc(REV_STEPS.find(z=>z.id===s.gate).ttl)+'»</span>':''}</div><button class="chk ${dn[s.id]?'on':''}" data-cact="pstep" data-id="${s.id}" ${blocked?'disabled':''} aria-label="Отметить: ${esc(s.ttl)}">✓</button></div>`}).join(''))
+   +`<p class="kb">Ежемесячная ревизия обязательна: её данные идут в P&L. Считается в Dodo IS, здесь только подготовка и сроки.</p>`;
+}
+
+// ---------- действия в карточке ----------
+card.addEventListener('input',e=>{if(!cardId)return;const el=e.target;
+  if(el.dataset.cd)cd[el.dataset.cd]=el.value;
+  if(el.dataset.ag!==undefined)cd.ag[+el.dataset.ag][el.dataset.k]=el.value;
+  if(el.dataset.g!==undefined)cd.g[+el.dataset.g][el.dataset.k]=el.value;});
+card.addEventListener('change',async e=>{if(!cardId)return;const el=e.target;
+  const k=el.dataset.cactIn;if(k){const r=S.routines.find(x=>x.id===cardId);if(!r)return;
+    if(k==='who'){cd.who=el.value;renderCard();return}if(k==='at'){cd.tm=el.value;renderCard();return}
+    if(k==='pd'){if(!el.value)return;if(!OPEN_DAYS.includes(dow(el.value))){toast('Выходной: кофейня закрыта');renderCard();return}await put('routines',r.id,{...r,window:true,planned:el.value});toast('Поставлено на '+dshort(el.value));renderCard();return}
+    if(k==='pt'){if(!r.planned){toast('Сначала выбери дату');renderCard();return}await put('routines',r.id,{...r,ptime:el.value===DEADLINE?'':el.value});toast(el.value===DEADLINE?'До конца дня, в своём блоке':'Время '+el.value);renderCard();return}}if(el.dataset.ag!==undefined)cd.ag[+el.dataset.ag][el.dataset.k]=el.value;if(el.dataset.g!==undefined)cd.g[+el.dataset.g][el.dataset.k]=el.value});
+card.addEventListener('click',async e=>{
+  if(!cardId)return;const b=e.target.closest('[data-cact]');if(calOpen&&!e.target.closest('.calwrap')){calOpen=null;if(!b){renderCard();return}}if(!b)return;const a=b.dataset.cact;const o=cardObj(cardId);const r=S.routines.find(x=>x.id===cardId);
+  if(a==='close'){closeDlg();return}
+  if(a==='open'){toast('В пилоте здесь откроется '+(TPL[o.tpl]?.open||'система'));return}
+  if(a==='step'&&r){const dn={...(r.stepsDone||{})};dn[b.dataset.i]=b.checked||!dn[b.dataset.i];await put('routines',r.id,{...r,stepsDone:dn});return}
+  if(a==='done'&&r){await put('routines',r.id,{...r,lastDone:r.lastDone?'':today()});toast(r.lastDone?'Отметка снята':'Сделано');renderCard();return}
+  if(a==='sent'&&r){await put('routines',r.id,{...r,proofState:'sent',lastDone:today(),sla:addD(today(),2)});toast('Ушло на проверку '+r.reviewer);renderCard();return}
+  if(a==='acc'&&r){await put('routines',r.id,{...r,proofState:'accepted'});renderCard();return}
+  if(a==='ret'&&r){await put('routines',r.id,{...r,proofState:'returned',lastDone:'',comment:'Фото размыто, переснимите при дневном свете'});renderCard();return}
+  if(a==='plan'&&r){await put('routines',r.id,{...r,window:true,planned:b.dataset.d});toast('Поставлено на '+dshort(b.dataset.d));renderCard();return}
+  if(a==='unplan'&&r){await put('routines',r.id,{...r,planned:'',ptime:''});toast('Вернули в лоток');renderCard();return}
+  if(a==='calt'){calOpen=calOpen===b.dataset.p?null:b.dataset.p;calMon=null;renderCard();return}
+  if(a==='calm'){const base=calMon||(cd.d||(r&&r.planned)||today()).slice(0,7);const[y,m]=base.split('-').map(Number);const nd=new Date(y,m-1+(+b.dataset.n),1);calMon=iso(nd).slice(0,7);renderCard();return}
+  if(a==='cal'){const d=b.dataset.d;calMon=d.slice(0,7);if(b.dataset.p==='a'){cd.d=d;renderCard();return}
+    if(r){selDay=d;winStart=null;await put('routines',r.id,{...r,window:true,planned:d});toast('В «Моём дне» на '+dshort(d)+(tplOf(r)==='oneone'?', блок «Команда»':''));renderCard()}return}
+  if(a==='sug'){if(r&&r.accepted===false){cd.d=b.dataset.d;renderCard()}else if(r){await put('routines',r.id,{...r,window:true,planned:b.dataset.d});toast('Поставлено на '+dshort(b.dataset.d));renderCard()}return}
+  if(a==='pick'){cd.d=b.dataset.d;renderCard();return}
+  if(a==='accept'&&r){const mine=cd.who===ME;selDay=cd.d;winStart=null;await put('routines',r.id,{...r,accepted:true,window:true,planned:cd.d,ptime:cd.tm&&cd.tm!==DEADLINE?cd.tm:'',owner:mine?'ЛК':'БЭ',assignee:cd.who});toast(mine?'В «Моём дне» на '+dshort(cd.d):cd.who.split(' ')[0]+': '+dshort(cd.d)+', у тебя контроль на пересменке');closeDlg();return}
+  if(a==='addAg'){cd.ag.push({t:'',who:'сотрудник',due:addD(today(),14)});renderCard();return}
+  if(a==='addG'){cd.g.push({comp:COMPS[1],action:'',measure:'',check:addD(today(),30)});renderCard();return}
+  if(a==='prevAg'){const p=personOf(o),prev=lastRec('oneone',p);if(prev){const ag=prev.agreements.map((x,i)=>i===+b.dataset.i?{...x,done:b.checked}:x);await put('records',prev.id,{...prev,agreements:ag})}return}
+  if(a==='save11'&&r){const p=personOf(r),ag=cd.ag.filter(x=>x.t.trim());
+    await put('records',uid(),{type:'oneone',person:p,date:today(),good:cd.good||'',hard:cd.hard||'',agreements:ag.map(x=>({...x,done:false}))});
+    for(const x of ag.filter(x=>x.who==='ЛК'))await put('routines',uid(),{title:'Из 1:1 с '+(INSTR[r.id]||p)+': '+x.t,owner:'ЛК',cadence:'once',window:true,due:x.due,source:'Договорённость на 1:1',tpl:'act'});
+    await put('routines',uid(),{group:'cycle',title:r.title,person:p,owner:'ЛК',tpl:'oneone',where:r.where,deadline:'раз в месяц, оплачиваемый час',cadence:'once',window:true,due:addD(today(),30),from:addD(today(),21),source:'Цикл: следующий 1:1'});
+    await put('routines',r.id,{...r,lastDone:today()});
+    toast('Сохранено. Мои договорённости ушли в план, следующий 1:1 в окне до '+fmtD(addD(today(),30)));closeDlg();return}
+  if(a==='saveIpr'&&r){const gs=cd.g.filter(x=>x.action.trim());if(!gs.length){toast('Добавь хотя бы одну цель');return}
+    const id=uid();await put('records',id,{type:'ipr',person:personOf(r),date:today(),goals:gs});await put('routines',r.id,{...r,lastDone:today()});toast('Цели сохранены, даты оценки в плане');openCard('ipr:'+id);return}
+  if(a==='openIpr'){openCard('ipr:'+b.dataset.id);return}
+  if(a==='gres'&&o.rec){const gs=o.rec.goals.map((g,i)=>i===+b.dataset.i?{...g,result:g.result===b.dataset.v?'':b.dataset.v}:g);await put('records',o.rec.id,{...o.rec,goals:gs});renderCard();return}
+  if(a==='nextAssess'&&o.rec){await put('routines',uid(),{title:'Оценка компетенций: '+o.rec.person,owner:'ЛК',cadence:'once',window:true,due:addD(today(),14),source:'После ИПР',where:'Dodo Learning, «Оценка персонала»',tpl:'act'});await put('records',o.rec.id,{...o.rec,next:true});toast('Оценка компетенций в плане');renderCard();return}
+  if(a==='pstep'&&r){const dn={...(r.stepsDone||{})};dn[b.dataset.id]=!dn[b.dataset.id];const all=REV_STEPS.every(s=>dn[s.id]);await put('routines',r.id,{...r,stepsDone:dn,lastDone:all?today():''});renderCard();return}
+});
+
+// ---------- действия на экране ----------
+app.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+  if(a==='card'){openCard(id);return}
+  if(a==='gotoRhythm'){tab='set';render();window.scrollTo(0,0);return}
+  if(a==='gotoPlan'){tab='week';wstep=4;render();window.scrollTo(0,0);return}
+  if(a==='dgBE'){const r=S.routines.find(x=>x.id===id);if(r){await put('routines',id,{...r,accepted:true,owner:'БЭ'});toast('Отдано БЭ')}return}
+  if(a==='planOn'){const[rid,d]=id.split('|');const r=S.routines.find(x=>x.id===rid);if(r){await put('routines',rid,{...r,window:true,planned:d,accepted:true});toast('Поставлено на '+dshort(d))}return}
+  if(a==='unplan'){const r=S.routines.find(x=>x.id===id);if(r){await put('routines',id,{...r,planned:''});toast('Вернули в лоток')}return}
+});
+
+// ---------- пакет недели: план следующей недели ----------
+function w4(){
+  const days=nextWeek(),t=today();
+  const tray=S.routines.filter(r=>r.window&&!r.planned&&!r.lastDone&&r.accepted!==false&&r.owner!=='БЭ'&&(!r.from||r.from<=days[4])).sort((a,b)=>a.due<b.due?-1:1);
+  let h=`<p class="stephint">Дела с жёсткой датой уже стоят на своих днях. Задачи на окно разложи сам: система подскажет день по графику и бару. Обязательные дела приходят из <button class="lnk acc" data-act="gotoRhythm">ритма кофейни</button>.</p>`;
+  // месяц вперёд
+  const lim=addD(t,35),marks=[];
+  S.routines.filter(r=>tplOf(r)==='rev'&&!r.lastDone&&r.due<=lim).forEach(r=>{const rd=revReady(r);marks.push({d:r.due,t:'Ежемесячная ревизия',s:`подготовка ${rd.done} из ${rd.all}`,c:rd.done<rd.all?'amber':'green',card:r.id})});
+  let d=t;for(let i=0;i<36;i++){if(parse(d).getDate()===15)marks.push({d,t:'P&L 1.0 до 15-го',s:'Dodo IS',card:'pnl'});d=addD(d,1)}
+  recs().filter(x=>x.type==='ipr').forEach(x=>(x.goals||[]).forEach(g=>{if(!g.result&&g.check>=t&&g.check<=lim)marks.push({d:g.check,t:'ИПР: оценить цель',s:x.person+', '+g.comp,card:'ipr:'+x.id})}));
+  const q=new Date(parse(t).getFullYear(),Math.floor(parse(t).getMonth()/3)*3+3,0);if(iso(q)<=lim)marks.push({d:iso(q),t:'Пульс-опрос команды',s:'ссылка придёт в дайджесте'});
+  marks.sort((a,b)=>a.d<b.d?-1:1);
+  h+=list(`<div class="mhead">Месяц вперёд</div>`+marks.map(m=>`<div class="mrow"><span class="md">${fmtD(m.d)}</span><span class="mt">${m.card?`<button class="lnk" data-act="card" data-id="${m.card}">${esc(m.t)}</button>`:esc(m.t)}<span class="sub ${m.c||''}">${esc(m.s)}</span></span></div>`).join(''));
+  h+='<div style="height:12px"></div>';
+  // дни
+  h+=list(days.map(d=>{const sh=BAR[dow(d)]||[];const bar=sh.reduce((a,[x,y])=>a+toMin(y)-toMin(x),0);const ev=dayEvents(d).concat(dayItems(d).length?[]:[]);
+    const team=slotTime(LK_DAY.find(s=>s.id==='team'));const clash=overlaps(team.t,team.e,sh);
+    const items=dayEvents(d).filter(e=>e.r.id!=='pack').map(e=>{const r0=S.routines.find(x=>x.id===e.r.id);const own=r0&&r0.window;
+      return `<div class="pi ${own?'own':'fix'}"><span class="pl">${own?'':'<svg class="lock" viewBox="0 0 12 12" aria-label="жёсткая дата"><rect x="2" y="5.5" width="8" height="5.5" rx="1.2" fill="currentColor"/><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>'}</span><span class="pt">${e.card||r0?`<button class="lnk" data-act="card" data-id="${e.card||e.r.id}">${esc(e.r.title)}</button>`:esc(e.r.title)}<span class="sub">${esc(e.tag)}</span></span>${own?`<button class="lnk mut" data-act="unplan" data-id="${r0.id}" aria-label="Убрать из дня">убрать</button>`:''}</div>`}).join('');
+    return `<div class="pday"><div class="pdh"><b>${DOWF[dow(d)]}, ${parse(d).getDate()}</b><span class="sub">${bar?'за баром '+fmtDur(bar):'не за баром'}${clash?' · «Команда» на баре':''}</span></div>${items||'<p class="sub" style="margin:4px 0 0">Свободный день</p>'}</div>`}).join(''));
+  h+='<div style="height:12px"></div>';
+  h+=list(`<div class="mhead">Разложить по дням <span class="cnt">${tray.length}</span></div>`+(tray.length?tray.map(r=>{const sg=suggestDay(r,days);const opts=days.filter(d=>!r.due||d<=r.due);
+    return `<div class="trayi"><div><button class="lnk" data-act="card" data-id="${r.id}">${esc(r.title)}</button><span class="sub">окно до ${fmtD(r.due)}${r.source?' · '+esc(r.source):''}</span>${sg?`<span class="sub acc">лучше ${dshort(sg.d)}: ${esc(sg.why)}</span>`:'<span class="sub red">окно закончится до следующей недели</span>'}</div><div class="chips">${opts.map(d=>`<button class="chip ${sg&&sg.d===d?'on':''}" data-act="planOn" data-id="${r.id}|${d}">${dshort(d)}</button>`).join('')}</div></div>`}).join(''):'<p class="empty">Всё разложено.</p>'));
+  h+='<div style="height:12px"></div>';
+  const sent=S.config.lastPack===today();
+  h+=list(`<pre class="msg" id="msg">${esc(teamMsg(true))}</pre>`);
+  h+=`<div class="nav"><button class="btn" data-act="copy">Скопировать для чата</button><button class="btn pri" data-act="send" ${sent&&!sel.size?'disabled':''}>${sent&&!sel.size?'Пакет отправлен':'Отправить пакет'}</button></div>`;
+  return h;
+}
+
+// ---------- демо: новые дела и записи ----------
+function seed2Data(){
+  const t=today(),D=n=>addD(t,n);
+  return {patch:{c1:{person:'Дарья Морозова',tpl:'oneone'},c2:{person:'Максим Лебедев',tpl:'oneone',window:true,planned:t,due:D(20)},c3:{person:'Анна Соколова',tpl:'ipr'}},
+  routines:[
+   {id:'rev1',demo:true,tpl:'rev',title:'Ежемесячная ревизия',owner:'ЛК',cadence:'once',due:eom(t),where:'Dodo IS, планшет ревизора',source:'обязательна раз в месяц',stepsDone:{}},
+   {id:'d1',demo:true,tpl:'digest',title:'Новая маркировка сиропов',owner:'ЛК',cadence:'once',due:D(5),accepted:false,proof:'photo',reviewer:'СТБ',proofState:'none',source:'Дайджест 8 дек',kb:'Маркировка сиропов с 15 декабря',steps:['Распечатать новые этикетки из шаблона в статье','Переклеить на все открытые сиропы','Снять полку с сиропами в задаче MD Audit']},
+   {id:'d2',demo:true,tpl:'digest',title:'Фотоотчёт: ТВ-меню после обновления',owner:'ЛК',cadence:'once',due:D(1),accepted:true,window:true,planned:t,proof:'photo',reviewer:'ЛЮ',proofState:'returned',comment:'Не видно правый экран, переснимите',source:'Дайджест 3 дек',kb:'Обновление ТВ-меню',steps:['Включить новые слайдеры в Dodo IS','Проверить все три экрана','Снять каждый экран целиком']},
+   {id:'c8',demo:true,group:'cycle',tpl:'oneone',person:'Ксения Павлова',title:'1:1 с Ксенией Павловой',owner:'ЛК',cadence:'once',window:true,due:D(4),where:'личный файл сотрудника',deadline:'раз в месяц, оплачиваемый час',source:'Календарь: 1:1 с каждым раз в месяц'},
+   {id:'c9',demo:true,group:'cycle',tpl:'oneone',person:'Екатерина Волкова',title:'1:1 с Екатериной Волковой',owner:'ЛК',cadence:'once',window:true,due:D(18),where:'личный файл сотрудника',deadline:'раз в месяц, оплачиваемый час',source:'Календарь: 1:1 с каждым раз в месяц'},
+   {id:'c10',demo:true,title:'Генуборка: заказать химию и согласовать вечер',owner:'ЛК',cadence:'once',window:true,due:D(12),tpl:'goodwin',source:'Раз в месяц по графику генуборок'}],
+  records:[
+   {id:'rec1',demo:true,type:'oneone',person:'Максим Лебедев',date:D(-29),good:'Быстро освоил холодный бар',hard:'Тяжело с латте-артом в пик',agreements:[{t:'Сдать третий блок сертификации',who:'сотрудник',due:D(-5),done:false},{t:'Поставить 3 смены с Дарьей на латте-арт',who:'ЛК',due:D(-15),done:true}]},
+   {id:'rec2',demo:true,type:'ipr',person:'Максим Лебедев',date:D(-40),goals:[{comp:'Стандарты бара',action:'3 смены с наставником на латте-арте',measure:'рисунок проходит на обходе 2 раза подряд',check:D(6)},{comp:'Работа с гостем',action:'ведёт кассу в утренний пик',measure:'без жалоб за 2 недели',check:D(-2),result:'достигнуто'}]}]};
+}
+function demo(){const o=demo0(),s=seed2Data();o.routines=o.routines.map(r=>s.patch[r.id]?{...r,...s.patch[r.id]}:r).concat(s.routines);o.records=s.records;o.daylog=[];return o}
+async function seed2(){if(S.config.seed2||!db)return;const s=seed2Data();
+  for(const[id,p]of Object.entries(s.patch)){const r=S.routines.find(x=>x.id===id);if(r)await put('routines',id,{...r,...p})}
+  for(const r of s.routines)if(!S.routines.some(x=>x.id===r.id))await put('routines',r.id,r);
+  for(const x of s.records)if(!recs().some(z=>z.id===x.id))await put('records',x.id,x);
+  await put('config','main',{...S.config,seed2:true});}
+
+
+// ---------- ритм кофейни: правила регламента ----------
+const TRIG={date:'Дата',days:'Дни недели',interval:'Интервал с окном',event:'Событие',state:'Состояние',doc:'Срок документа'};
+const RULES=[
+ {id:'ewl',title:'Заказ EWL',trig:'days',tpl:'ewl',slot:'orders',def:{days:[2]},hint:'в дни поставки из графика EWL, до 12:00'},
+ {id:'ewlmail',title:'График поставок и дайджест закупок EWL',trig:'days',tpl:'act',slot:'orders',def:{days:[2]},hint:'письмо приходит по вторникам'},
+ {id:'hours',title:'Корректировка часов за неделю',trig:'days',tpl:'hours',slot:'acct',def:{days:[5]},hint:'до воскресенья'},
+ {id:'pnl',title:'P&L 1.0 за прошлый месяц',trig:'date',tpl:'pnl',slot:'acct',def:{},hint:'до 15-го; если выходной, то в пятницу перед ним',fixed:true},
+ {id:'rev',title:'Ежемесячная ревизия',trig:'date',def:{},hint:'последний день месяца; подготовка за 14 дней',fixed:true,link:'rev1'},
+ {id:'self',title:'Самопроверка КПиС и ПБ',trig:'state',tpl:'act',slot:'orders',def:{zone:'yellow',day:3},hint:'частота по зоне последнего аудита'},
+ {id:'oneone',title:'1:1 с каждым сотрудником',trig:'interval',def:{win:7},hint:'раз в месяц, оплачиваемый час'},
+ {id:'ipr',title:'ИПР после оценки компетенций',trig:'event',def:{days:14},hint:'по компетенциям ниже 2,0'},
+ {id:'newbie',title:'1:1 с новичком',trig:'event',def:{},hint:'после каждой смены 2 недели, затем раз в 2 недели до 3 месяцев',fixed:true},
+ {id:'assess',title:'Оценка компетенций',trig:'date',def:{},hint:'общий цикл раз в полгода: апрель и октябрь',fixed:true},
+ {id:'med',title:'Медкнижки',trig:'doc',def:{before:30},hint:'напоминание до окончания срока'},
+ {id:'clean',title:'Генуборка',trig:'date',tpl:'goodwin',slot:'orders',def:{week:3,day:5},hint:'химию «Гудвин» заказать заранее',own:true},
+ {id:'pulse',title:'Пульс-опрос команды',trig:'date',def:{},hint:'конец квартала, ссылка в дайджесте',fixed:true},
+ {id:'sched',title:'График смен на следующую неделю',trig:'days',tpl:'act',slot:'orders',def:{days:[3]},hint:'составить и перенести в Dodo IS; здесь же поставить двоих на ревизию'},
+ {id:'stb',title:'Встреча с СТБ',trig:'days',tpl:'act',slot:'people',def:{days:[2]},hint:'обучение стажёров, фокусы, запросы на помощь; день визита СТБ'},
+ {id:'calib',title:'Калибровка с командой',trig:'date',tpl:'act',slot:'people',def:{week:2,day:2},hint:'раз в месяц, вместе с визитом СТБ'},
+ {id:'meet',title:'Собрание кофейни',trig:'date',tpl:'act',slot:'people',def:{week:4,day:4},hint:'раз в месяц; повестка из фокуса и рейтингов'},
+ {id:'lu',title:'Разговор с ЛЮ по рейтингам и метрикам месяца',trig:'date',tpl:'act',slot:'people',def:{},hint:'после выхода скоринга, среда с 5 по 10 число',fixed:true},
+ {id:'opteam',title:'Встреча с операционной командой',trig:'date',tpl:'act',slot:'people',def:{},hint:'раз в квартал, дату присылает ОД; в демо первый четверг квартала',fixed:true},
+ {id:'qplan',title:'План действий на квартал',trig:'date',tpl:'act',slot:'orders',def:{},hint:'первая пятница квартала, из тем фокуса и рейтингов',fixed:true},
+ {id:'cash',title:'Инкассация',trig:'days',def:{days:[1,3,5]},hint:'делает БЭ на «Закрытии» по графику инкассации',be:true}];
+const ZONES={red:['красная','раз в неделю'],yellow:['жёлтая','раз в 2 недели'],green:['зелёная','раз в месяц']};
+const RULE_REPLACED=['r7','r10','r4'];
+const rp=r=>({...r.def,...((S.config.rhythm||{})[r.id]||{})});
+const custom=()=>S.config.customRules||[];
+const weekNo=d=>{const x=parse(d);const j=new Date(x.getFullYear(),0,1);return Math.floor((x-j)/6048e5)};
+function fires(r,d){const p=rp(r),dd=parse(d);
+  if(r.trig==='days')return (p.days||[]).includes(dow(d));
+  if(r.id==='pnl'){const m=iso(new Date(dd.getFullYear(),dd.getMonth(),15));return wd(m,-1)===d}
+  if(r.id==='self'){if(dow(d)!==p.day)return false;if(p.zone==='red')return true;if(p.zone==='yellow')return weekNo(d)%2===0;return dd.getDate()<=7}
+  if(p.week)return dow(d)===p.day&&Math.ceil(dd.getDate()/7)===p.week;
+  if(r.id==='lu')return dow(d)===3&&dd.getDate()>=5&&dd.getDate()<=10;
+  if(r.id==='opteam')return dd.getMonth()%3===0&&dd.getDate()<=7&&dow(d)===4;
+  if(r.id==='qplan')return dd.getMonth()%3===0&&dd.getDate()<=7&&dow(d)===5;
+  return false}
+function nextFire(r){let d=today();for(let i=0;i<70;i++){if(OPEN_DAYS.includes(dow(d))&&fires(r,d))return d;d=addD(d,1)}return null}
+const ruleKey=id=>'rule:'+id;
+function ruleEvents(d){
+  if(!OPEN_DAYS.includes(dow(d)))return [];const l=dlog(d);
+  return RULES.filter(r=>r.slot&&!r.be&&fires(r,d)).map(r=>({slot:r.slot,tag:'Регламент',r:{id:ruleKey(r.id),title:r.title,where:r.id==='self'?'зона '+ZONES[rp(r).zone][0]+', '+ZONES[rp(r).zone][1]:r.hint},card:'rule:'+r.id+':'+d,done:l.done.includes(ruleKey(r.id))}))
+   .concat(custom().filter(c=>(c.days||[]).includes(dow(d))).map(c=>({slot:'orders',tag:'Своё правило',r:{id:ruleKey(c.id),title:c.title,where:'каждую неделю'},card:'rule:'+c.id+':'+d,done:l.done.includes(ruleKey(c.id))})));
+}
+const doneR=r=>!!(r.lastDone||['sent','accepted'].includes(r.proofState));
+const firstName=n=>(n||'').split(' ')[0];
+function ctlEvents(d){return S.routines.filter(r=>r.assignee&&r.assignee!==ME&&r.planned===d).map(r=>({slot:'handover',tag:'Контроль: '+firstName(r.assignee),r:{id:'ctl:'+r.id,title:r.title,where:'срок '+fmtD(r.due)+' · '+(r.proofState==='sent'?'фото на проверке':r.proofState==='returned'?'фото вернули':doneR(r)?'сделано':'в работе')},card:r.id,done:doneR(r)}))}
+function extraEvents(d){return extraEvents0(d).concat(ruleEvents(d),ctlEvents(d))}
+
+// статус правил без даты
+function ruleStatus(r){const t=today(),p=rp(r);
+  if(r.be){const n=nextFire(r);return 'у БЭ на «Закрытии»'+(n?' · следующая: '+DOW[dow(n)]+', '+fmtD(n):'')}
+  if(r.slot||r.trig==='days'||r.id==='pnl'){const n=nextFire(r);return n?'следующий: '+DOW[dow(n)]+', '+fmtD(n)+(n===t?' (сегодня)':''):'нет ближайшей даты'}
+  if(r.id==='rev'){const x=S.routines.find(z=>z.id==='rev1');if(!x)return 'следующая: '+fmtD(eom(t));const rd=revReady(x);return `${fmtD(x.due)} · подготовка ${rd.done} из ${rd.all}`}
+  if(r.id==='oneone'){const team=CREW.map(c=>c[0]).filter(n=>n!==ME);const from=addD(t,-30);
+    const ok=team.filter(n=>recs().some(x=>x.type==='oneone'&&x.person===n&&x.date>=from));
+    const win=team.filter(n=>!ok.includes(n)&&S.routines.some(z=>z.person===n&&tplOf(z)==='oneone'&&!z.lastDone));
+    const miss=team.filter(n=>!ok.includes(n)&&!win.includes(n));
+    return {txt:`за 30 дней: ${ok.length} из ${team.length} · в окне ${win.length}`+(miss.length?` · без окна ${miss.length}`:''),miss}}
+  if(r.id==='ipr'){const c3=S.routines.find(z=>z.id==='c3');return c3?(c3.lastDone?'ИПР Анны составлен '+fmtD(c3.lastDone):'ИПР Анны: срок '+fmtD(c3.due)):'нет открытых'}
+  if(r.id==='newbie')return 'Елена Тихонова: ведёт наставник, план адаптации в Dodo Learning';
+  if(r.id==='assess'){const y=parse(t).getFullYear();const n=[iso(new Date(y,3,1)),iso(new Date(y,9,1)),iso(new Date(y+1,3,1))].find(x=>x>=t);return 'следующая: '+fmtD(n)+' '+parse(n).getFullYear()}
+  if(r.id==='med'){const x=S.routines.find(z=>z.id==='r6');return x?'Ксения: '+(x.lastDone?'продлена':'до '+fmtD(x.due)):'сроков рядом нет'}
+  if(r.id==='pulse'){const q=new Date(parse(t).getFullYear(),Math.floor(parse(t).getMonth()/3)*3+3,0);return 'следующий: '+fmtD(iso(q))}
+  return ''}
+function paramHtml(r){if(RULE_SRC[r.id]){const z=r.id==='self'?`<p class="sub">Сейчас: зона ${ZONES[rp(r).zone][0]}, ${ZONES[rp(r).zone][1]}. Контур показывает эти задачи и их статус.</p>`:'';return `<p class="sub">Настраивается в: ${RULE_WHERE[r.id]}. Контур не дублирует, только показывает и напоминает о просрочке.</p>`+z}const p=rp(r),dchips=(key,multi)=>`<div class="chips wrap">${[1,2,3,4,5].map(x=>{const on=multi?(p[key]||[]).includes(x):p[key]===x;return `<button class="chip ${on?'sel':''}" data-act="rparam" data-id="${r.id}|${key}|${x}|${multi?1:0}">${DOW[x]}</button>`}).join('')}</div>`;
+  const sel=(key,opts)=>`<select class="nsel sm" data-rp="${r.id}|${key}">${opts.map(([v,l])=>`<option value="${v}" ${String(p[key])===String(v)?'selected':''}>${l}</option>`).join('')}</select>`;
+  if(r.trig==='days')return dchips('days',true);
+  if(r.id==='self')return `<div class="rp2">${sel('zone',Object.entries(ZONES).map(([k,v])=>[k,'Зона '+v[0]+': '+v[1]]))}</div>${dchips('day',false)}<p class="sub">Зона в пилоте придёт из последнего аудита. Таблицу частот уточнить в базе знаний.</p>`;
+  if(r.id==='oneone')return sel('win',[[7,'Окно 7 дней'],[10,'Окно 10 дней'],[14,'Окно 14 дней']]);
+  if(r.id==='ipr')return sel('days',[[14,'ИПР за 14 дней после оценки'],[21,'за 21 день']]);
+  if(r.id==='med')return sel('before',[[30,'За 30 дней'],[45,'За 45 дней'],[60,'За 60 дней']]);
+  if(p.week)return `<div class="rp2">${sel('week',[[1,'1-я неделя месяца'],[2,'2-я неделя'],[3,'3-я неделя'],[4,'4-я неделя']])}</div>${dchips('day',false)}`;
+  return '<span class="sub">Задано регламентом сети</span>'}
+function rhythmZone(){
+  const rows=RULES.map(r=>{const st=ruleStatus(r),txt=typeof st==='string'?st:st.txt,op=openSet.has('rr:'+r.id);
+    const extra=r.id==='oneone'&&st.miss&&st.miss.length?`<button class="btn soft" data-act="openWins">Открыть окна: ${st.miss.length}</button>`:'';
+    return `<div class="rrow"><button class="rmain" data-act="toggle" data-id="rr:${r.id}" aria-expanded="${op}"><span class="ttl">${esc(r.title)}</span><span class="sub">${esc(txt)}</span></button><div class="rtags"><span class="tchip">${TRIG[r.trig]}</span>${RULE_SRC[r.id]?`<span class="tchip">${RULE_SRC[r.id]}</span>`:''}${r.own?'<span class="tchip own">своё</span>':'<span class="tchip must">обязательно</span>'}</div>${op?`<div class="rdet"><p class="sub">${esc(r.hint)}</p>${paramHtml(r)}${extra}</div>`:''}</div>`}).join('');
+  const cr=custom().map(c=>`<div class="rrow"><div class="rmain"><span class="ttl">${esc(c.title)}</span><span class="sub">каждую неделю: ${(c.days||[]).map(x=>DOW[x]).join(', ')}</span></div><div class="rtags"><span class="tchip own">своё</span><button class="lnk mut" data-act="delRule" data-id="${c.id}">убрать</button></div></div>`).join('');
+  const nd=S.config._newDays||[];
+  const add=`<div class="radd"><input type="text" id="nrT" placeholder="Своё регулярное дело, например звонок поставщику"><div class="chips wrap">${[1,2,3,4,5].map(x=>`<button class="chip ${nd.includes(x)?'sel':''}" data-act="nrDay" data-id="${x}">${DOW[x]}</button>`).join('')}</div><button class="btn" data-act="addRule">Добавить правило</button></div>`;
+  return zone('Ритм кофейни',RULES.length+custom().length,list(`<p class="note">Обязательные дела идут по правилам, их не нужно добавлять руками. Правило само ставит следующее дело на дату или в лоток, а просрочку отправляет во «Входящие». Выключить обязательное нельзя, параметры можно.</p>`+rows+cr+add));
+}
+
+// ---------- карточка правила и быстрое добавление ----------
+const CATALOG=[['Заказы',[['Заказ «Гудвин»','goodwin'],['Заказ EWL вне графика','ewl'],['Заказ «Мултон Партнерс»','act'],['Заказ «Комус»','act'],['Претензия поставщику','act']]],
+ ['Команда',[['Обучение с наставником','act'],['Собеседование кандидата','act'],['Собрание команды','act'],['Проверка навыка у бариста','act']]],
+ ['Учёт',[['Внеплановая ревизия позиции','act'],['Списания за день','act'],['Корректировка часов','hours']]],
+ ['Проверки',[['Обход по теме фокуса','act'],['Самопроверка вне графика','act']]]];
+function quickHtml(){const q=(cd.q||'').trim().toLowerCase();
+  if(cd.pick){const first=cd.who===ME?'я':firstName(cd.who);
+    return `<div class="chead"><span class="kchip">Своё дело</span><button class="x" data-cact="close" aria-label="Закрыть">×</button></div><h3>${esc(cd.pick.title)}</h3><button class="lnk mut" data-cact="qback">другое дело</button>
+    ${sec('',`<label class="f">Кто делает</label><select class="nsel" data-cact-in="who">${CREW.map(([n,r])=>`<option value="${n}" ${n===cd.who?'selected':''}>${n===ME?'Я, '+n:n} · ${r.replace('ЛК, я','ЛК')}</option>`).join('')}</select><label class="f">Когда</label>${calPicker('n',cd.d,cd.tm,today(),'',null)}${cd.who!==ME?'<p class="sub">Исполнителю скажи на пересменке или поставь задачу в MD Audit. У тебя в этот день будет строка «Контроль» в блоке пересменки.</p>':''}`,'prep')}
+    <div class="crow"><button class="btn pri" data-cact="qsave">Добавить: ${esc(first)}, ${dshort(cd.d)}${cd.tm&&cd.tm!==DEADLINE?' '+cd.tm:''}</button></div>`}
+  const groups=CATALOG.map(([g,its])=>[g,its.filter(([n])=>!q||n.toLowerCase().includes(q))]).filter(([,its])=>its.length);
+  return `<div class="chead"><span class="kchip">Добавить в день</span><button class="x" data-cact="close" aria-label="Закрыть">×</button></div>
+   <input type="search" class="nsel qsearch" data-cd="q" value="${esc(cd.q||'')}" placeholder="Что сделать: например, гудвин" autofocus>
+   <div class="qlist">${groups.map(([g,its])=>`<div class="csub">${g}</div>${its.map(([n,tp])=>`<button class="qitem" data-cact="qpick" data-n="${esc(n)}" data-t="${tp}">${esc(n)}</button>`).join('')}`).join('')}${q?`<button class="qitem new" data-cact="qpick" data-n="${esc(cd.q.trim())}" data-t="act">+ Создать «${esc(cd.q.trim())}»</button>`:''}</div>
+   <p class="kb">1:1, ИПР, заказы по графику и самопроверки добавлять не нужно: они идут по ритму кофейни.</p>`}
+const _cardObj=cardObj;
+cardObj=function(id){
+  if(id&&id.startsWith('rule:')){const[,rid,d]=id.split(':');const r=RULES.find(x=>x.id===rid)||custom().find(x=>x.id===rid);if(!r)return null;
+    return {virt:'rule',rid,date:d,tpl:r.tpl||'act',title:r.title,where:r.hint||'своё правило',due:d,source:'Ритм кофейни',ruleDone:dlog(d).done.includes(ruleKey(rid))}}
+  return _cardObj(id)};
+const _renderCard=renderCard;
+renderCard=function(){
+  if(cardId==='new'){card.innerHTML=quickHtml();const s=card.querySelector('.qsearch');if(s&&!cd.pick){s.focus();s.setSelectionRange(s.value.length,s.value.length)}return}
+  _renderCard();const o=cardObj(cardId);if(!o)return;
+  if(o.virt==='rule'){card.insertAdjacentHTML('beforeend',`<div class="crow"><button class="btn pri" data-cact="rdone">${o.ruleDone?'Сделано ✓':'Сделано'}</button><span class="sub">Правило: ритм кофейни, ${esc(dshort(o.date))}</span></div>`)}
+  if(o.assignee&&o.assignee!==ME){const m=card.querySelector('.cmeta');if(m)m.insertAdjacentHTML('afterend',`<p class="cmeta">Исполнитель: ${esc(o.assignee)} · ${doneR(o)?'сделано':'в работе'}</p>`)}
+};
+card.addEventListener('input',e=>{if(cardId!=='new'||e.target.dataset.cd!=='q')return;cd.q=e.target.value;const pos=e.target.selectionStart;renderCard();const s=card.querySelector('.qsearch');if(s){s.focus();s.setSelectionRange(pos,pos)}});
+card.addEventListener('change',e=>{if(cardId!=='new')return;const k=e.target.dataset.cactIn;if(k==='who'){cd.who=e.target.value;renderCard()}if(k==='nt'){cd.tm=e.target.value;renderCard()}});
+card.addEventListener('click',async e=>{const b=e.target.closest('[data-cact]');if(!b)return;const a=b.dataset.cact;
+  if(cardId==='new'){
+    if(a==='qpick'){cd.pick={title:b.dataset.n,tpl:b.dataset.t};cd.who=cd.who||ME;cd.d=cd.d||(selDay&&selDay>=today()?selDay:today());renderCard();return}
+    if(a==='qback'){cd.pick=null;renderCard();return}
+    if(a==='cal'&&b.dataset.p==='n'){cd.d=b.dataset.d;calMon=cd.d.slice(0,7);renderCard();return}
+    if(a==='qsave'){const mine=cd.who===ME;selDay=cd.d;winStart=null;await put('routines',uid(),{title:cd.pick.title,tpl:cd.pick.tpl,owner:mine?'ЛК':'БЭ',assignee:cd.who,by:ME,cadence:'once',window:true,accepted:true,planned:cd.d,ptime:cd.tm&&cd.tm!==DEADLINE?cd.tm:'',due:cd.d,source:'Добавлено ЛК'});toast(mine?'Добавлено в твой день':'Поручено: '+firstName(cd.who)+', контроль на пересменке');closeDlg();return}
+    return}
+  if(a==='rdone'&&cardId&&cardId.startsWith('rule:')){const[,rid,d]=cardId.split(':');const l=dlog(d),k=ruleKey(rid);const dn=l.done.includes(k)?l.done.filter(x=>x!==k):[...l.done,k];await put('daylog',d,{done:dn,times:l.times||{}});renderCard();return}
+});
+
+// ---------- действия на экране ----------
+app.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+  if(a==='quickAdd'){cardId='new';cd={};calOpen=null;calMon=null;dlg.classList.add('on');renderCard();return}
+  if(a==='rparam'){const[rid,key,v,multi]=id.split('|');const r=RULES.find(x=>x.id===rid);const p=rp(r);let nv=+v;if(multi==='1'){const cur=p[key]||[];nv=cur.includes(+v)?cur.filter(x=>x!==+v):[...cur,+v].sort();if(!nv.length){toast('Нужен хотя бы один день');return}}
+    await put('config','main',{...S.config,rhythm:{...(S.config.rhythm||{}),[rid]:{...((S.config.rhythm||{})[rid]||{}),[key]:nv}}});toast('Правило обновлено');return}
+  if(a==='nrDay'){const nd=S.config._newDays||[];S.config._newDays=nd.includes(+id)?nd.filter(x=>x!==+id):[...nd,+id];render();return}
+  if(a==='addRule'){const tt=(document.getElementById('nrT')||{}).value||'';const nd=S.config._newDays||[];if(!tt.trim()||!nd.length){toast('Нужны название и хотя бы один день');return}
+    const cfg={...S.config,customRules:[...custom(),{id:'cu'+uid(),title:tt.trim(),days:nd.slice().sort()}]};delete cfg._newDays;S.config._newDays=[];await put('config','main',cfg);toast('Правило добавлено');return}
+  if(a==='delRule'){await put('config','main',{...S.config,customRules:custom().filter(c=>c.id!==id)});toast('Правило убрано');return}
+  if(a==='openWins'){const st=ruleStatus(RULES.find(x=>x.id==='oneone'));const w=rp(RULES.find(x=>x.id==='oneone')).win;
+    for(const n of st.miss)await put('routines',uid(),{group:'cycle',tpl:'oneone',person:n,title:'1:1: '+n,owner:'ЛК',cadence:'once',window:true,due:addD(today(),+w),where:'личный файл сотрудника',source:'Ритм: 1:1 раз в месяц'});
+    toast('Окна открыты: '+st.miss.length+', они в лотке плана недели');return}
+});
+app.addEventListener('change',e=>{const el=e.target;if(!el.dataset.rp)return;const[rid,key]=el.dataset.rp.split('|');const v=isNaN(+el.value)?el.value:+el.value;
+  put('config','main',{...S.config,rhythm:{...(S.config.rhythm||{}),[rid]:{...((S.config.rhythm||{})[rid]||{}),[key]:v}}});toast('Правило обновлено')});
+
+// ---------- поручено мной ----------
+function delegatedHtml(){
+  const t=today(),ds=S.routines.filter(r=>r.assignee&&r.assignee!==ME);
+  if(!ds.length)return empty('Ты пока никому ничего не поручала. Поручить можно при разборе задачи или через «+» в «Моём дне».');
+  const by={};ds.forEach(r=>(by[r.assignee]=by[r.assignee]||[]).push(r));
+  return Object.entries(by).map(([n,rs])=>list(`<div class="mhead">${esc(n)} <span class="cnt">${rs.filter(r=>!doneR(r)).length} в работе</span></div>`+rs.sort((a,b)=>a.due<b.due?-1:1).map(r=>{const late=!doneR(r)&&r.due<t;
+    const st=r.proofState==='sent'?'фото на проверке у '+r.reviewer:r.proofState==='returned'?'фото вернули':r.proofState==='accepted'?'принято':doneR(r)?'сделано':late?'просрочено':'в работе';
+    return row({id:'dl:'+r.id,dot:late||r.proofState==='returned'?'red':doneR(r)?'green':'blue',title:r.title,sub:`${st} · ${r.planned?'день '+fmtD(r.planned)+' · ':''}срок ${fmtD(r.due)}`,subc:late?'red':'',acts:[['card',r.id,'Открыть']]})}).join(''))).join('<div style="height:10px"></div>');
+}
+function decisions(){const out=decisions1(),t=today();
+  S.routines.filter(r=>r.assignee&&r.assignee!==ME&&!doneR(r)&&r.due<t).forEach(r=>out.push({id:'dl:'+r.id,prio:1.7,dot:'red',title:'Просрочено у '+firstName(r.assignee)+': '+r.title,sub:'срок был '+fmtD(r.due),acts:[['card',r.id,'Открыть','pri']]}));
+  return out.sort((a,b)=>a.prio-b.prio)}
+
+function plannedHtml(){
+  const t=today(),mine=S.routines.filter(x=>x.window&&!doneR(x)&&x.accepted!==false&&(x.assignee?x.assignee===ME:x.owner!=='БЭ'));
+  const pl=mine.filter(x=>x.planned).sort((a,b)=>(a.planned+(a.ptime||'99'))<(b.planned+(b.ptime||'99'))?-1:1),un=mine.filter(x=>!x.planned).sort((a,b)=>a.due<b.due?-1:1);
+  const by={};pl.forEach(x=>(by[x.planned]=by[x.planned]||[]).push(x));
+  let h=Object.entries(by).map(([d,xs])=>list(`<div class="mhead">${DOWF[dow(d)]}, ${parse(d).getDate()} ${MONTHS[parse(d).getMonth()]}${d===t?' · сегодня':''} <button class="lnk acc" data-act="showDay" data-id="${d}" style="margin-left:auto;font-weight:400">в «Мой день»</button></div>`+xs.map(x=>row({id:'pl:'+x.id,dot:x.due<t?'red':'blue',title:x.title,sub:[(x.ptime?x.ptime:'в своём блоке'),'срок '+fmtD(x.due),x.source].filter(Boolean).join(' · '),acts:[['card',x.id,'Открыть']]})).join(''))).join('<div style="height:10px"></div>');
+  h+=(h?'<div style="height:10px"></div>':'')+list(`<div class="mhead">Без дня <span class="cnt">${un.length}</span></div>`+(un.length?un.map(x=>row({id:'pl:'+x.id,dot:'amber',title:x.title,sub:'окно до '+fmtD(x.due)+(x.source?' · '+x.source:''),acts:[['card',x.id,'Выбрать день']]})).join(''):'<p class="empty">Всё разложено по дням.</p>'));
+  return h+`<p class="fresh" style="margin-top:12px">Регламентные дела (заказ EWL, P&L, самопроверки) здесь не повторяются: они стоят в «Моём дне» по ритму кофейни.</p>`;
+}
+app.addEventListener('click',e=>{const b=e.target.closest('[data-act=showDay]');if(!b)return;selDay=b.dataset.id;winStart=null;tab='today';render();setTimeout(()=>{const z=[...document.querySelectorAll('.zone')].find(x=>x.textContent.startsWith('Мой день'));z&&z.scrollIntoView({block:'start'})},30)});
+
+// ---------- импорт из сборщика ----------
+function importZone(){
+  const li=S.config.lastImport;
+  const fr=li?Object.entries(li.freshness||{}).map(([k,v])=>row({id:'fr:'+k,dot:v.ok?'green':'red',title:k,sub:v.ok?`${v.rows} строк · ${String(v.at).replace('T',' ')}`:'не собралось: '+(v.error||''),subc:v.ok?'':'red'})).join(''):'';
+  return zone('Данные из сборщика',li?String(li.generated).replace('T',' '):null,list(`<p class="note">Пока нет разработки, данные собирает скрипт в браузере под учёткой ЛК или ЛЮ и сохраняет файл snapshot.json. Загрузи его сюда: метрики обновят пульс, сигналы пройдут через те же правила, что и ручные, повторы не задвоятся.</p>
+   <div class="row"><span class="dot none"></span><label class="btn" style="cursor:pointer">Загрузить snapshot.json<input type="file" accept=".json,application/json" data-act="importFile" hidden></label></div>`
+   +(li?`<div class="row"><span class="dot none"></span><div><span class="ttl">Последняя загрузка: метрик ${li.m}, новых сигналов ${li.s}, пропущено повторов ${li.dup}</span></div></div>`+fr:'')));
+}
+async function importSnapshot(snap){
+  let m=0,s=0,dup=0;
+  const byKey={};(snap.metrics||[]).forEach(x=>{if(x&&x.key&&x.date&&isFinite(x.value))(byKey[x.key]=byKey[x.key]||[]).push(x)});
+  for(const[k,xs]of Object.entries(byKey)){const cur=S.metrics.find(z=>z.id===k)||{id:k,values:[]};const map=Object.fromEntries((cur.values||[]).map(v=>[v.d,v.v]));xs.forEach(x=>{map[x.date]=+x.value;m++});
+    const values=Object.entries(map).sort((a,b)=>a[0]<b[0]?-1:1).slice(-60).map(([d,v])=>({d,v}));await put('metrics',k,{...cur,values})}
+  for(const sig of snap.signals||[]){if(!sig||!sig.source)continue;if(sig.extId&&S.items.some(z=>z.extId===sig.extId)){dup++;continue}await applySignal(sig);s++}
+  await put('config','main',{...S.config,lastImport:{generated:snap.generated||'',unit:snap.unit||'',freshness:snap.freshness||{},m,s,dup}});
+  toast(`Загружено: метрик ${m}, сигналов ${s}`+(dup?`, повторов пропущено ${dup}`:''));
+}
+app.addEventListener('change',e=>{const el=e.target;if(el.dataset.act!=='importFile'||!el.files[0])return;const fr=new FileReader();
+  fr.onload=()=>{let j;try{j=JSON.parse(fr.result)}catch(_){toast('Это не JSON из сборщика');return}importSnapshot(j)};fr.readAsText(el.files[0]);el.value=''});
+
+
+// ---------- пилот: без дублей, вид ЛЮ, замер, свежесть, старт ----------
+async function putQuiet(col,id,data){const all={...data,id};const arr=S[col];const i=arr.findIndex(x=>x.id===id);if(i>=0)arr[i]=all;else arr.push(all);if(db){try{await db.doc(col+'/'+id).set(all)}catch(e){}}}
+
+// откуда правило: контур держит только то, чего нет в других системах
+const RULE_SRC={self:'MD Audit',assess:'Dodo Learning',newbie:'Dodo Learning',cash:'Навигатор бариста',pulse:'Дайджест'};
+const RULE_WHERE={self:'MD Audit → Задачи → Генерация задач',assess:'Dodo Learning, общий цикл оценки',newbie:'Dodo Learning, план адаптации',cash:'Навигатор бариста, задачи смены',pulse:'ссылку присылает дайджест'};
+const MDA='MD Audit';
+
+// ---------- экран БЭ: только «Сейчас» и «Поручено от ЛК» ----------
+function vShift(){
+  const t=today();
+  const now=S.items.filter(x=>x.kind==='now'&&x.status==='open');
+  const fix=S.items.filter(x=>x.kind==='fix'&&x.status==='open');
+  const mine=S.routines.filter(r=>r.owner==='БЭ'&&r.window&&r.planned&&r.planned<=addD(t,1)&&!doneR(r)).sort((a,b)=>a.planned<b.planned?-1:1);
+  const cyc=S.routines.filter(r=>r.owner==='БЭ'&&isCycle(r)&&routineState(r)!=='done'&&r.due<=addD(t,3));
+  let h=`<p class="note" style="margin:0 0 14px">Чек-листы открытия и закрытия, журналы, заказ мануфактуры, ревизия и инкассация остаются в «Навигаторе бариста» и MD Audit. Здесь только то, чего там нет: срочное и поручения лидера.</p>`;
+  const nowRows=now.map(x=>row({id:'s:'+x.id,dot:'red',title:x.title,sub:[x.detail,x.channel].filter(Boolean).join(' · '),acts:[['nowDone',x.id,'Сделано','pri']]})).join('')
+    +fix.map(x=>row({id:'s:'+x.id,dot:'amber',title:'Исправить: '+x.title,sub:`задача в MD Audit · срок ${fmtD(x.due)} · фото там же`,acts:[['openSys',MDA,'Открыть в MD Audit']]})).join('');
+  h+=zone('Сейчас',now.length+fix.length,list(nowRows||'<p class="empty">Ничего срочного.</p>'));
+  const mRows=mine.map(r=>row({id:'s:'+r.id,dot:r.proofState==='returned'?'red':'blue',title:r.title,sub:[(r.assignee?'для '+firstName(r.assignee):''),r.planned>t?'завтра':'',(r.ptime?'к '+r.ptime:''),'срок '+fmtD(r.due),r.proofState==='returned'?'фото вернули':r.proof==='photo'?'фото в MD Audit':''].filter(Boolean).join(' · '),acts:[['card',r.id,'Открыть']]})).join('')
+    +cyc.map(r=>row({id:'s:'+r.id,dot:'blue',title:r.title,sub:'срок '+fmtD(r.due)+(r.where?' · '+r.where:''),acts:[['routine',r.id,'Сделано']]})).join('');
+  h+=zone('Поручено от ЛК',mine.length+cyc.length,list(mRows||'<p class="empty">Поручений нет.</p>'));
+  return h;
+}
+
+// ---------- статус MD Audit вместо своей цепочки фото ----------
+proofHtml=function(o){
+  if(o.proof!=='photo')return '';
+  const st=o.proofState||'none';
+  const lab={none:['Ещё не отправлено','gray'],sent:['Фото на проверке у '+o.reviewer,'blue'],returned:['Вернули: '+(o.comment||'переснять'),'red'],accepted:['Принято','green']}[st];
+  const demo=`<span class="demo">демо, статус придёт из MD Audit: ${['sent','returned','accepted'].map(s=>`<button class="lnk" data-cact="mstat" data-v="${s}">${{sent:'отправили',returned:'вернули',accepted:'приняли'}[s]}</button>`).join(' · ')}</span>`;
+  return sec('Фото: задача в MD Audit',`<p class="mstat ${lab[1]}"><i></i>${esc(lab[0])}</p><div class="crow"><button class="btn" data-cact="openMda">Открыть в MD Audit</button></div><p class="kb">Фото делают и отправляют в MD Audit, там же проверяет ${esc(o.reviewer||'проверяющий')}. Контур только показывает статус.</p>${o.accepted===false?'':demo}`);
+};
+card.addEventListener('click',async e=>{const b=e.target.closest('[data-cact]');if(!b||!cardId)return;const r=S.routines.find(x=>x.id===cardId);
+  if(b.dataset.cact==='openMda'){toast('В пилоте откроется задача в MD Audit');return}
+  if(b.dataset.cact==='mstat'&&r){const v=b.dataset.v;await put('routines',r.id,{...r,proofState:v,lastDone:v==='returned'?'':(r.lastDone||today()),comment:v==='returned'?'Фото размыто, переснимите при дневном свете':r.comment});renderCard()}});
+
+// ---------- не про это ----------
+const nab=()=>S.config.dismissed||[];
+const _decisionsP=decisions;
+decisions=function(){return _decisionsP().filter(d=>!nab().includes(d.id)).map(d=>({...d,det:(d.det||'')+`<button class="lnk mut nabl" data-act="nab" data-id="${esc(d.id)}">Не про это: убрать и учесть в замере</button>`}))};
+async function bumpDay(field,n){const t=today(),l=dlog(t);await putQuiet('daylog',t,{...l,done:l.done||[],times:l.times||{},[field]:(l[field]||0)+(n||1)})}
+
+// ---------- замер ----------
+let lastAct=Date.now(),secAcc=0;
+['pointerdown','keydown','scroll','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
+setInterval(()=>{if(document.visibilityState==='visible'&&Date.now()-lastAct<60000&&role==='lk')secAcc+=5},5000);
+setInterval(()=>{if(secAcc){const s=secAcc;secAcc=0;bumpDay('sec',s)}},30000);
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&secAcc){const s=secAcc;secAcc=0;bumpDay('sec',s)}});
+setTimeout(()=>bumpDay('opens',1),1500);
+function measure(days){const t=today(),ds=[...Array(days)].map((_,i)=>addD(t,-i)).filter(d=>OPEN_DAYS.includes(dow(d)));
+  const logs=ds.map(dlog),sec=logs.reduce((a,l)=>a+(l.sec||0),0)+secAcc,opens=logs.reduce((a,l)=>a+(l.opens||0),0),nb=logs.reduce((a,l)=>a+(l.nab||0),0);
+  const from=addD(t,-days),its=S.items.filter(x=>x.created>=from),auto=its.filter(x=>x.extId).length;
+  return {days:ds.length,min:Math.round(sec/60),opens,nab:nb,items:its.length,auto,autoPct:its.length?Math.round(auto/its.length*100):0}}
+function measureZone(){const w=measure(7),d=measure(1);
+  const cells=[['В контуре сегодня',d.min+' мин'],['За 5 дней',w.min+' мин'],['Открытий за 5 дней',w.opens],['«Не про это»',w.nab],['Сигналов за 7 дней',w.items],['Из сборщика',w.autoPct+'%']];
+  return zone('Замер пилота',null,list(`<div class="mgrid">${cells.map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join('')}</div><p class="note">Время в контуре считается, пока экран открыт и ЛК с ним работает. Цель пилота: время ЛК на весь контур около 440 минут в неделю против 1 148 сейчас, доля «не про это» меньше 15%.</p>`+timerLogHtml()))}
+
+// ---------- свежесть на главном ----------
+function freshLine(){const li=S.config.lastImport;
+  if(!li)return `<p class="fresh warn">Данные: демо, сборщик ещё не подключён. Пустой список значит «нет данных», а не «всё спокойно».</p>`;
+  const bad=Object.entries(li.freshness||{}).filter(([,v])=>!v.ok).map(([k])=>k.split(':')[0]);
+  const at=String(li.generated).slice(11,16),day=String(li.generated).slice(0,10),old=day!==today()||(Date.now()-new Date(li.generated).getTime())>3*3600e3;
+  return `<p class="fresh ${bad.length||old?'warn':''}">Данные обновлены ${day===today()?'в '+at:fmtD(day)+' '+at}${bad.length?' · не собралось: '+[...new Set(bad)].join(', '):''}${old?' · данные устарели':''}</p>`}
+const _pulseP=pulse;
+pulse=function(){return _pulseP()+freshLine()};
+
+// ---------- вид ЛЮ ----------
+const UNITS_DEMO=[
+ {n:'Сити Парк',rhythm:94,oo:'8 из 9',rep:0,late:0,focus:'2 темы, обе закрываются',fresh:'10:00'},
+ {n:'Белая Площадь',rhythm:61,oo:'3 из 8',rep:2,late:3,focus:'температура: 3-я неделя без чистых проверок',fresh:'MD Audit не собрался'}];
+function rhythmPct(days){const t=today();let fired=0,done=0;for(let i=1;i<=days;i++){const d=addD(t,-i);if(!OPEN_DAYS.includes(dow(d)))continue;const l=dlog(d);
+  RULES.filter(r=>r.slot&&!r.be&&fires(r,d)).forEach(r=>{fired++;if(l.done.includes(ruleKey(r.id)))done++})}
+  const oo=S.routines.filter(r=>tplOf(r)==='oneone'&&r.due<t),ooOk=oo.filter(r=>r.lastDone&&r.lastDone<=r.due).length;fired+=oo.length;done+=ooOk;
+  return fired?Math.round(done/fired*100):100}
+function omegaRow(){const st=ruleStatus(RULES.find(r=>r.id==='oneone'));const m=st.txt.match(/(\d+) из (\d+)/);
+  const rep=S.themes.filter(x=>(x.status==='active'||x.status==='candidate')&&(x.reasons||[]).some(z=>/Повтор/.test(z))).length;
+  const late=S.routines.filter(r=>r.assignee&&r.assignee!==ME&&!doneR(r)&&r.due<today()).length;
+  const act=S.themes.filter(x=>x.status==='active');
+  const li=S.config.lastImport;
+  return {n:'Омега Плаза',rhythm:rhythmPct(14),oo:m?m[1]+' из '+m[2]:'нет',rep,late,focus:act.length?act.length+' '+(act.length===1?'тема':'темы')+': '+act.map(a=>a.title).slice(0,2).join(', '):'нет тем',fresh:li?String(li.generated).slice(11,16):'демо'}}
+function vLU(){
+  const us=[omegaRow(),...UNITS_DEMO];
+  const cls=v=>v>=85?'green':v>=70?'amber':'red';
+  let h=`<p class="note" style="margin:0 0 14px">Пилотный юнит: 3 кофейни. Видно, держит ли кофейня ритм, а не сколько задач закрыто. Омега Плаза считается по живым данным прототипа, две другие кофейни заданы для примера.</p>`;
+  h+=zone('Ритм кофеен',null,list(`<div class="lut"><div class="luh"><span>Кофейня</span><span>Ритм в срок, 14 дн.</span><span>1:1 за 30 дн.</span><span>Повторы</span><span>Просрочено поручений</span><span>Данные</span></div>`+us.map(u=>`<div class="lur"><b>${esc(u.n)}</b><span class="${cls(u.rhythm)}">${u.rhythm}%</span><span>${esc(u.oo)}</span><span class="${u.rep?'red':''}">${u.rep}</span><span class="${u.late?'red':''}">${u.late}</span><span class="${/не/.test(u.fresh)?'red':''}">${esc(u.fresh)}</span></div>`).join('')+`</div>`));
+  const talk=us.filter(u=>u.rhythm<85||u.rep||u.late).map(u=>row({id:'lu:'+u.n,dot:u.rhythm<70||u.rep>1?'red':'amber',title:u.n,sub:[u.rhythm<85?'ритм '+u.rhythm+'%':'',u.rep?'повторов '+u.rep:'',u.late?'просрочено поручений '+u.late:'',u.focus].filter(Boolean).join(' · ')}));
+  h+=zone('О чём говорить на визите',null,list(talk.join('')||'<p class="empty">Все кофейни держат ритм.</p>'));
+  h+=measureZone();
+  return h;
+}
+
+// ---------- старт за 10 минут ----------
+function setupBanner(){return S.config.setupDone?'':`<div class="setupb"><div><b>Настрой контур под кофейню</b><span class="sub">5 шагов, около 10 минут: команда, поставки, 1:1, аудит, СТБ</span></div><button class="btn pri" data-act="setup">Начать</button></div>`}
+const SETUP_STEPS=['Команда','Поставки EWL','1:1','Последний аудит','Визиты СТБ'];
+function setupHtml(){const s=cd.step||0,p=k=>rp(RULES.find(r=>r.id===k));const D=[1,2,3,4,5];
+  const dch=(key,sel,multi)=>`<div class="chips wrap">${D.map(x=>`<button class="chip ${(multi?sel.includes(x):sel===x)?'sel':''}" data-cact="sday" data-k="${key}" data-v="${x}" data-m="${multi?1:0}">${DOW[x]}</button>`).join('')}</div>`;
+  const body=[
+   ()=>`<p class="sub">Команда из Dodo IS. Проверь роли: от них зависят поручения.</p>${CREW.map(([n,r])=>`<p class="cli">${esc(n)} <i>· ${esc(r.replace('ЛК, я','ЛК'))}</i></p>`).join('')}<p class="kb">В пилоте список подтягивается из карточек сотрудников Dodo IS.</p>`,
+   ()=>`<p class="sub">В какие дни ты заказываешь EWL? Это дни из графика поставок, который приходит по вторникам.</p>${dch('ewl',cd.ewl??p('ewl').days,true)}`,
+   ()=>`<p class="sub">Сколько дней даёшь себе на 1:1 с каждым?</p><div class="chips wrap">${[7,10,14].map(v=>`<button class="chip ${(cd.win??p('oneone').win)===v?'sel':''}" data-cact="swin" data-v="${v}">${v} дней</button>`).join('')}</div>`,
+   ()=>`<p class="sub">Какая зона была на последнем аудите КПиС и ПБ? От неё зависит частота самопроверок в MD Audit.</p><div class="chips wrap">${Object.entries(ZONES).map(([k,v])=>`<button class="chip ${(cd.zone??p('self').zone)===k?'sel':''}" data-cact="szone" data-v="${k}">${v[0]}: ${v[1]}</button>`).join('')}</div>`,
+   ()=>`<p class="sub">В какой день обычно приходит СТБ? Туда встанут встреча с СТБ и калибровка.</p>${dch('stb',cd.stb??(p('stb').days||[])[0],false)}`][s]();
+  return `<div class="chead"><span class="kchip">Старт пилота · шаг ${s+1} из 5</span><button class="x" data-cact="close" aria-label="Закрыть">×</button></div><h3>${SETUP_STEPS[s]}</h3><div class="steps">${SETUP_STEPS.map((n,i)=>`<i class="${i<=s?'on':''}"></i>`).join('')}</div>${sec('',body)}<div class="crow">${s?'<button class="btn" data-cact="sback">Назад</button>':''}<button class="btn pri" data-cact="${s<4?'snext':'sdone'}">${s<4?'Дальше':'Готово'}</button></div>`}
+const _renderCardP=renderCard;
+renderCard=function(){if(cardId==='setup'){card.innerHTML=setupHtml();return}_renderCardP()};
+card.addEventListener('click',async e=>{if(cardId!=='setup')return;const b=e.target.closest('[data-cact]');if(!b)return;const a=b.dataset.cact,v=+b.dataset.v;
+  if(a==='snext'){cd.step=(cd.step||0)+1;renderCard();return}
+  if(a==='sback'){cd.step=(cd.step||0)-1;renderCard();return}
+  if(a==='sday'){if(b.dataset.m==='1'){const cur=cd[b.dataset.k]??rp(RULES.find(r=>r.id==='ewl')).days;cd[b.dataset.k]=cur.includes(v)?cur.filter(x=>x!==v):[...cur,v].sort()}else cd[b.dataset.k]=v;renderCard();return}
+  if(a==='swin'){cd.win=v;renderCard();return}
+  if(a==='szone'){cd.zone=b.dataset.v;renderCard();return}
+  if(a==='sdone'){const rh={...(S.config.rhythm||{})};const set=(id,o)=>rh[id]={...(rh[id]||{}),...o};
+    if(cd.ewl&&cd.ewl.length)set('ewl',{days:cd.ewl});if(cd.win)set('oneone',{win:cd.win});if(cd.zone)set('self',{zone:cd.zone});if(cd.stb){set('stb',{days:[cd.stb]});set('calib',{day:cd.stb})}
+    await put('config','main',{...S.config,rhythm:rh,setupDone:true});toast('Контур настроен, ритм обновлён');closeDlg();return}});
+
+// ---------- действия ----------
+app.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+  if(a==='nab'){await put('config','main',{...S.config,dismissed:[...nab(),id]});bumpDay('nab',1);toast('Убрано. Учтём в замере: правило пересмотрим');return}
+  if(a==='openSys'){toast('В пилоте откроется '+id);return}
+  if(a==='setup'){cardId='setup';cd={step:0};dlg.classList.add('on');renderCard();return}
+  if(a==='nowDone'){const it=S.items.find(x=>x.id===id);if(it){await put('items',id,{...it,status:'done',doneOn:today()});toast('Сделано')}return}
+});
+
+// ---------- подключение к экранам ----------
+TABS.lu=[['lu','Юнит']];
+if(role==='be')role='lk';
+const _vTodayP=vToday;
+vToday=function(){return setupBanner()+_vTodayP()};
+function genLogs(){const t=today(),out=[];let k=0;for(let i=1;i<=20;i++){const d=addD(t,-i);if(!OPEN_DAYS.includes(dow(d)))continue;
+  const done=RULES.filter(r=>r.slot&&!r.be&&fires(r,d)).filter(()=>(k++%6)!==0).map(r=>ruleKey(r.id));out.push({id:d,done,times:{},sec:1500+((k*37)%900),opens:3+(k%3)})}return out}
+const _demoP=demo;
+demo=function(){const o=_demoP();o.daylog=[...(o.daylog||[]).filter(x=>x.id>=today()),...genLogs()];return o};
+setTimeout(async()=>{if(mode!=='db'||S.config.seed3)return;for(const l of genLogs())if(!S.daylog.some(x=>x.id===l.id))await putQuiet('daylog',l.id,l);await put('config','main',{...S.config,seed3:true})},5000);
+
+
+// ---------- таймер замера задач (лог для пилота) ----------
+const TK='kl-timer',TLK='kl-timelog';
+const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let tmr=lsGet(TK,null),tlog=lsGet(TLK,[]);
+const pad2=n=>String(n).padStart(2,'0');
+const fmtClock=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+pad2(m):m)+':'+pad2(x)};
+const hhmm=ms=>{const d=new Date(ms);return pad2(d.getHours())+':'+pad2(d.getMinutes())};
+const CLOCK_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg>';
+function paintTimer(){const b=document.getElementById('timerBtn');if(!b)return;
+  if(tmr){b.classList.add('run');b.setAttribute('aria-label','Идёт замер: '+tmr.task);b.innerHTML=`<i class="rec"></i><span class="tm">${fmtClock((Date.now()-tmr.start)/1000)}</span><span class="tt">${esc(tmr.task)}</span>`}
+  else{b.classList.remove('run');b.setAttribute('aria-label','Замер задачи');b.innerHTML=CLOCK_SVG+'<span>Замер</span>'}}
+setInterval(()=>{paintTimer();if(cardId==='timer'&&tmr){const el=card.querySelector('.bigtm');if(el)el.textContent=fmtClock((Date.now()-tmr.start)/1000)}},1000);
+function suggestTasks(){const t=today(),s=new Set();
+  try{LK_DAY.forEach(x=>s.add(x.ttl));dayEvents(t).forEach(e=>s.add(e.r.title))}catch(e){}
+  tlog.slice(-20).reverse().forEach(x=>s.add(x.task));
+  return [...s].filter(Boolean).slice(0,14)}
+function timerHtml(){
+  if(tmr)return `<div class="chead"><span class="kchip">Идёт замер</span><button class="x" data-cact="close" aria-label="Закрыть">×</button></div><h3>${esc(tmr.task)}</h3><p class="cmeta">старт в ${hhmm(tmr.start)}</p><div class="bigtm" aria-live="off">${fmtClock((Date.now()-tmr.start)/1000)}</div><div class="crow"><button class="btn pri" data-cact="tstop">Стоп и записать</button><button class="btn" data-cact="tcancel">Отменить без записи</button></div><p class="kb">Можно закрыть окно и работать дальше: таймер идёт, время видно на кнопке внизу.</p>`;
+  const sg=suggestTasks();
+  return `<div class="chead"><span class="kchip">Замер задачи</span><button class="x" data-cact="close" aria-label="Закрыть">×</button></div><h3>Что замеряем?</h3>
+  <input type="text" class="nsel qsearch" id="tTask" placeholder="Например: заказ EWL" autocomplete="off" value="${esc(cd.task||'')}">
+  <div class="chips wrap">${sg.slice(0,8).map(x=>`<button class="chip" data-cact="tpick" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+  <div class="crow"><button class="btn pri" data-cact="tstart">Старт</button></div>
+  ${sec('Уже сделано, без таймера',`<div class="when"><label class="f">Сколько минут<input type="number" id="tMin" min="1" max="600" inputmode="numeric" placeholder="15"></label><label class="f">&nbsp;<button class="btn" data-cact="tmanual">Записать</button></label></div>`)}
+  <p class="kb">Записи для замера пилота: задача, роль, дата, начало, длительность. Они хранятся в этом браузере, выгрузка в «Замере пилота».</p>`}
+function addLog(task,min,startMs){const e={id:uid(),task,role:{lk:'ЛК',be:'БЭ',lu:'ЛЮ'}[role]||role,date:today(),start:startMs?hhmm(startMs):'',min:Math.round(min*10)/10};tlog.push(e);lsSet(TLK,tlog);return e}
+const _renderCardT=renderCard;
+renderCard=function(){if(cardId==='timer'){card.innerHTML=timerHtml();return}_renderCardT()};
+card.addEventListener('click',e=>{if(cardId!=='timer')return;const b=e.target.closest('[data-cact]');if(!b)return;const a=b.dataset.cact;
+  const taskEl=card.querySelector('#tTask'),task=((taskEl&&taskEl.value)||'').trim();
+  if(a==='tpick'){cd.task=b.dataset.v;renderCard();return}
+  if(a==='tstart'){if(!task){toast('Напиши, что за задача');taskEl&&taskEl.focus();return}tmr={task,start:Date.now()};lsSet(TK,tmr);paintTimer();closeDlg();toast('Замер пошёл: '+task);return}
+  if(a==='tmanual'){const m=+((card.querySelector('#tMin')||{}).value||0);if(!task||!m){toast('Нужны задача и минуты');return}addLog(task,m,null);closeDlg();toast(`Записано: ${task}, ${m} мин`);if(['lu','set'].includes(tab))render();return}
+  if(a==='tstop'&&tmr){const min=(Date.now()-tmr.start)/60000;const e=addLog(tmr.task,min,tmr.start);tmr=null;lsSet(TK,null);paintTimer();closeDlg();toast(`Записано: ${e.task}, ${e.min<1?'меньше минуты':Math.round(e.min)+' мин'}`);if(['lu','set'].includes(tab))render();return}
+  if(a==='tcancel'){tmr=null;lsSet(TK,null);paintTimer();closeDlg();toast('Замер отменён');return}});
+card.addEventListener('input',e=>{if(cardId==='timer'&&e.target.id==='tTask')cd.task=e.target.value});
+document.getElementById('timerBtn').onclick=()=>{cardId='timer';cd={};calOpen=null;dlg.classList.add('on');renderCard();setTimeout(()=>{const i=card.querySelector('#tTask');if(i&&!tmr)i.focus()},50)};
+paintTimer();
+
+function timerLogHtml(){
+  if(!tlog.length)return `<p class="note">Замеров задач пока нет. Кнопка «Замер» внизу экрана: выбрал задачу, нажал «Старт», по окончании «Стоп».</p>`;
+  const agg={};tlog.forEach(x=>{const a=agg[x.task]=agg[x.task]||{n:0,m:0};a.n++;a.m+=x.min});
+  const top=Object.entries(agg).sort((a,b)=>b[1].m-a[1].m).slice(0,6),tot=tlog.reduce((s,x)=>s+x.min,0);
+  return `<div class="mhead">Замеры задач <span class="cnt">${tlog.length} · ${Math.round(tot)} мин</span></div>`
+   +top.map(([k,v])=>`<div class="mrow"><span class="md">${Math.round(v.m)} мин</span><span class="mt">${esc(k)}<span class="sub">${v.n} ${v.n===1?'замер':v.n<5?'замера':'замеров'} · в среднем ${Math.round(v.m/v.n)} мин</span></span></div>`).join('')
+   +`<div class="crow" style="padding:10px 14px"><button class="btn" data-act="tcsv">Скачать CSV</button><button class="btn" data-act="tcopy">Скопировать</button><button class="lnk mut" data-act="tclear">очистить</button></div>`}
+const tcsv=()=>'﻿дата;роль;начало;минут;задача\n'+tlog.map(x=>[x.date,x.role,x.start,String(x.min).replace('.',','),'"'+String(x.task).replace(/"/g,'""')+'"'].join(';')).join('\n');
+app.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='tcsv'){if(!window.claude){try{const u=URL.createObjectURL(new Blob([tcsv()],{type:'text/csv'}));const l=document.createElement('a');l.href=u;l.download='zamery-zadach.csv';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}catch(err){toast('Не скачалось, нажми «Скопировать»')}return}
+    let dl=null;try{dl=await window.claude.use('downloads')}catch(err){}if(!dl){toast('Скачивание недоступно в этом просмотре, нажми «Скопировать»');return}try{await dl.save({filename:'zamery-zadach.csv',data:tcsv()})}catch(err){toast('Файл не сохранён')}return}
+  if(a==='tcopy'){try{await navigator.clipboard.writeText(tcsv().slice(1));toast('Скопировано, можно вставить в таблицу')}catch(err){toast('Буфер обмена недоступен в этом просмотре')}return}
+  if(a==='tclear'){tlog=[];lsSet(TLK,[]);render();toast('Замеры очищены');return}
+  if(a==='resetDemo'){const d=demo();Object.assign(S,d);S.config={focusLimit:3,redZone:false,...(d.config||{})};selDay=null;winStart=null;openSet.clear();planEdit=false;taskFilter=null;showAll=false;wstep=1;tab='today';render();window.scrollTo(0,0);toast('Демо сброшено');return}
+});
+const _vSetT=vSet;
+vSet=function(){return _vSetT()+measureZone()};
+
+// ---------- демо для просмотра без базы ----------
+function demo0(){
+  const t=today(),D=n=>addD(t,n);
+  const lo=[3.6,4.2,3.9,4.4,4.1,3.8,4.6,4.0,4.3,4.8,5.6,5.9,6.4];
+  return {config:{focusLimit:3,redZone:false},zones:[],
+  metrics:[{id:'longord',demo:true,values:lo.map((v,i)=>({d:D(i-lo.length),v}))},{id:'avail',demo:true,values:[96,95,97,96,95,96,94,95,96,95,97,96,95].map((v,i)=>({d:D(i-13),v}))},{id:'exp',demo:true,values:[81,80,79,82,80,78,81,80,79,81,80,82,80].map((v,i)=>({d:D(i-13),v}))}],
+  themes:[{id:'th1',demo:true,key:'temp',title:THEMES.temp.n,status:'active',activated:D(-6),prio:1,reasons:['Внешняя проверка: аудит УК, 2 замера из 3 выше нормы в пик'],line:'Утром на молоке самый опытный, 2 контрольных замера в пик',action:THEMES.temp.strong,strength:'strong',owner:'Анна Соколова',checks:[{d:D(-3),crew:'Анна Соколова',clean:true}],repeats:0},
+   {id:'th2',demo:true,key:'pitch',title:THEMES.pitch.n,status:'active',activated:D(-6),prio:2,reasons:['Повтор за 4 недели'],line:'Меняем питчеры раз в 2 часа, фото на пересменке',action:'Разговор со сменой о стандарте чистоты',strength:'weak',owner:'Анна Соколова',checks:[{d:D(-4),crew:'Анна Соколова',clean:true},{d:D(-2),crew:'Дарья Морозова',clean:false,cause:'Не хватает инвентаря или рук'}],repeats:1},
+   {id:'th3',demo:true,key:'latte',title:THEMES.latte.n,status:'candidate',prio:2,reasons:['Повтор за 4 недели: вылет в 2 из 4 недельных чек-листов'],created:D(-1),checks:[]},
+   {id:'th4',demo:true,key:'digest',title:THEMES.digest.n,status:'candidate',prio:4,reasons:['Меняет действия на смене: новая маркировка сиропов с 15 декабря'],created:D(-4),checks:[]},
+   {id:'th5',demo:true,key:'label',title:THEMES.label.n,status:'closed',activated:D(-24),closed:D(-13),prio:2,reasons:['Повтор за 4 недели'],line:'Этикетки на каждую позицию после приёмки',action:THEMES.label.strong,strength:'strong',checks:[{d:D(-16),crew:'Анна Соколова',clean:true},{d:D(-13),crew:'Екатерина Волкова',clean:true}],repeats:0}],
+  items:[{id:'i1',demo:true,kind:'now',title:'Тикет Pyrus: холодный раф',source:'Тикет со сроком сегодня',channel:'Pyrus',detail:'Ответить в тикете до 18:00',created:t,due:t,owner:'Смена',status:'open',why:'Срочно: тикет со сроком сегодня. Задача на текущую смену'},
+   {id:'i2',demo:true,kind:'now',title:'Виктория не выйдет на вечер',source:'Невыход сотрудника',channel:'Telegram: чат команды',detail:'Найти замену через Биржу смен',created:t,due:t,owner:'Смена',status:'open',why:'Срочно: невыход сотрудника. Задача на текущую смену'},
+   {id:'i3',demo:true,kind:'fix',title:'Чистота питчеров и ринзера',theme:'pitch',source:'Перепроверка фокуса',detail:'Питчер с остатками молока на станции 2',created:D(-2),due:D(-1),owner:'Смена',status:'done',photo:true,needsPhoto:true,why:'Повтор в теме фокуса: ЛК пересматривает причину или действие'},
+   {id:'i4',demo:true,kind:'fix',title:'Маркировки и сроки',theme:'label',source:'Самопроверка или обход',channel:'MD Audit',detail:'Нет даты вскрытия на сиропе',created:D(-1),due:D(2),owner:'Смена',status:'done',photo:true,needsPhoto:true,why:'Разовый вылет: задача смене, срок 3 дня, фото в MD Audit'},
+   {id:'i5',demo:true,kind:'fix',title:'Протирочный материал',theme:'cloth',source:'Самопроверка или обход',channel:'MD Audit',detail:'Тряпка для бара лежит в зоне зала',created:t,due:D(3),owner:'Смена',status:'open',needsPhoto:true,why:'Разовый вылет: задача смене, срок 3 дня, фото в MD Audit'},
+   {id:'i6',demo:true,kind:'fix',title:'Латте-арт',theme:'latte',source:'Самопроверка или обход',detail:'Неровный рисунок у двух бариста',created:D(-8),due:D(-5),owner:'Смена',status:'accepted',needsPhoto:true,why:'Разовый вылет: задача смене, срок 3 дня, фото в MD Audit'},
+   {id:'i8',demo:true,kind:'now',title:'Недовоз молока EWL, 2 коробки',source:'Недовоз или пересорт',channel:'Telegram: чаты мануфактуры',detail:'Вычерк в накладной, претензия в ЛК EWL сегодня',created:t,due:t,owner:'Смена',status:'open',why:'Срочно: недовоз или пересорт. Задача на текущую смену'},
+   {id:'i7',demo:true,kind:'know',title:'Новый вкус в меню с января',source:'Дайджест или молния',channel:'Codo',created:D(-4),status:'info',why:'Новость без изменения действий: видно в ленте'}],
+  routines:[{id:'r1',demo:true,title:'Заказ на мануфактуру',owner:'БЭ',where:'Dodo IS',deadline:'за 48 ч, до 19:30',cadence:'daily',lastDone:D(-1)},{id:'r7',demo:true,title:'Заказ EWL по графику поставок',owner:'ЛК',where:'ЛК EWL, бланк из Dodo IS',deadline:'до 12:00 в день по графику',cadence:'weekly',weekday:2,lastDone:D(-7)},{id:'r8',demo:true,title:'Подписать УПД о приёмке',owner:'БЭ',where:'ЭДО, вывод в «Честный знак»',deadline:'3 рабочих дня после приёмки',cadence:'daily',lastDone:D(-1)},{id:'r2',demo:true,title:'Инкассация',owner:'БЭ',where:'касса, банк',cadence:'daily',lastDone:D(-1)},{id:'r3',demo:true,title:'Ежедневная ревизия',owner:'БЭ',where:'Dodo IS',deadline:'до 10 позиций, 15 минут',cadence:'daily',lastDone:D(-1)},{id:'r10',demo:true,title:'График поставок и дайджест закупок EWL',owner:'ЛК',where:'почта EWL',deadline:'вторник',cadence:'weekly',weekday:2,lastDone:D(-7)},{id:'r11',demo:true,title:'Химия и инвентарь',owner:'ЛК',where:'ЛК Гудвин',deadline:'заказ от 8 000 ₽',cadence:'once',due:D(5)},{id:'r4',demo:true,title:'Корректировка часов за неделю',owner:'ЛК',where:'Dodo IS',deadline:'до воскресенья',cadence:'weekly',weekday:5,lastDone:D(-10)},{id:'r5',demo:true,title:'Недельная ревизия',owner:'БЭ',where:'Dodo IS',cadence:'weekly',weekday:1,lastDone:D(-2)},{id:'r6',demo:true,title:'Продлить медкнижку Ксении',owner:'ЛК',deadline:'до окончания срока',cadence:'once',due:D(12)},
+   {id:'c1',demo:true,group:'cycle',title:'1:1 с Дарьей Морозовой',owner:'ЛК',where:'личный файл сотрудника',deadline:'раз в месяц, оплачиваемый час',cadence:'once',due:D(-2),source:'Календарь: 1:1 с каждым раз в месяц'},
+   {id:'c2',demo:true,group:'cycle',title:'1:1 с Максимом Лебедевым',owner:'ЛК',where:'личный файл сотрудника',deadline:'раз в месяц, оплачиваемый час',cadence:'once',due:D(0),source:'Календарь: 1:1 с каждым раз в месяц'},
+   {id:'c3',demo:true,group:'cycle',title:'ИПР Анны по итогам оценки компетенций',owner:'ЛК',where:'Dodo Learning, «Планы развития»',deadline:'компетенции ниже 2,0',cadence:'once',due:D(5),source:'Dodo Learning: оценка завершена'},
+   {id:'c4',demo:true,group:'cycle',title:'Дроп: заказать сырьё и упаковку',owner:'ЛК',where:'Dodo IS, ЛК EWL',deadline:'по книге запусков',cadence:'once',due:D(4),source:'Запуск дропа: шаблон шагов от даты старта'},
+   {id:'c5',demo:true,group:'cycle',title:'Дроп: обучить команду рецептам и нормативам',owner:'БЭ',where:'книга запусков, пятиминутки',deadline:'до старта продаж',cadence:'once',due:D(6),source:'Запуск дропа: шаблон шагов от даты старта'},
+   {id:'c6',demo:true,group:'cycle',title:'Дроп: включить макеты ТВ-меню',owner:'ЛК',where:'Dodo IS, слайдеры ТВ-меню',deadline:'заранее, до старта',cadence:'once',due:D(6),source:'Запуск дропа: шаблон шагов от даты старта'},
+   {id:'c7',demo:true,group:'cycle',title:'Дроп: фотоотчёт готовности',owner:'БЭ',where:'MD Audit, задача по запуску',deadline:'в день старта',cadence:'once',due:D(7),source:'Запуск дропа: шаблон шагов от даты старта'}]};
+}
+
+// ---------- подключение базы ----------
+const COLS=['items','themes','metrics','routines','zones','daylog','records'];
+let gotFirst=false;
+const fallback=setTimeout(()=>{if(mode==='loading'){Object.assign(S,demo());mode='demo';render()}},10000);
+render();
+(async()=>{
+  let d=null; // прототип для показа: без общей базы, каждый открывает чистое демо
+  if(!d){clearTimeout(fallback);Object.assign(S,demo());mode='demo';render();return}
+  db=d;
+  const seen=new Set();
+  const done=()=>{if(seen.size>=COLS.length+1&&mode!=='db'){clearTimeout(fallback);mode='db';render();seed2()}};
+  db.doc('config/main').onSnapshot(s=>{if(s.exists)S.config={...S.config,...s.data()};if(!(s.metadata&&s.metadata.fromCache))seen.add('config');done();render()},()=>{seen.add('config');done()});
+  for(const c of COLS)db.collection(c).onSnapshot(s=>{S[c]=s.docs.map(x=>({...x.data(),id:x.id}));if(!(s.metadata&&s.metadata.fromCache))seen.add(c);done();if(mode==='db')render()},()=>{seen.add(c);done()});
+})();
+}
+</script>
+<script data-goatcounter="https://myosotisrm.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
